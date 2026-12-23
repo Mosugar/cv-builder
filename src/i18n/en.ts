@@ -31,12 +31,12 @@ export const en = {
       },
       {
         title: 'Readable by ATS',
-        body: 'Applicant tracking systems read the text inside your PDF. This builder produces one column, standard headings, real selectable text and no photos, icons or tables.',
+        body: 'Applicant tracking systems read the text inside your PDF. This builder produces one column, standard headings, real selectable text, no icons or tables and no ligatures. A photo is optional and off by default.',
       },
     ],
     howTitle: 'How it works',
     how: [
-      'Fill in six short steps: contact, experience, education, skills, summary and a final review.',
+      'Fill in short steps: contact, experience, education, skills and summary, then choose the sections and the design and check the final review.',
       'Watch the real PDF update next to the form as you type.',
       'Download the PDF in A4 or US Letter. Write it in English or French.',
     ],

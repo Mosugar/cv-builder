@@ -33,12 +33,12 @@ export const fr: Messages = {
       },
       {
         title: 'Lisible par les ATS',
-        body: 'Les logiciels de recrutement (ATS) lisent le texte contenu dans votre PDF. Cet outil produit une seule colonne, des titres standard, du vrai texte sélectionnable, sans photo, icône ni tableau.',
+        body: 'Les logiciels de recrutement (ATS) lisent le texte contenu dans votre PDF. Cet outil produit une seule colonne, des titres standard, du vrai texte sélectionnable, sans icône, tableau ni ligature. La photo est facultative et désactivée par défaut.',
       },
     ],
     howTitle: 'Comment ça marche',
     how: [
-      'Remplissez six étapes courtes : contact, expérience, formation, compétences, profil et une relecture finale.',
+      'Remplissez des étapes courtes : contact, expérience, formation, compétences et profil, puis choisissez les sections et la mise en page avant une relecture finale.',
       'Le vrai PDF se met à jour à côté du formulaire pendant que vous écrivez.',
       'Téléchargez le PDF en A4 ou en format US Letter. Rédigez-le en français ou en anglais.',
     ],
