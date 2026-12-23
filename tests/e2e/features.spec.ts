@@ -474,3 +474,65 @@ test('JSON export and import carry the design, links, projects and custom sectio
   expect(after.customSections).toEqual(before.customSections);
   expect(after.layout).toEqual(before.layout);
 });
+
+test.describe('characters the PDF cannot show', () => {
+  test('a note under the field, a review warning with a link, a confirmation before download that never blocks', async ({ page }) => {
+    await openEmptyEditor(page);
+    await page.getByLabel('Full name').fill('Élise Œuvray');
+    // French accents, €, œ, typographic quotes and dashes never warn.
+    await page.getByLabel('Job title or headline').fill('Ingénieure « qualité » – 12 000 € – l’œuvre…');
+    await expect(page.getByTestId('glyph-note')).toHaveCount(0);
+
+    await goToStep(page, 'Experience');
+    const job = await addEntry(page, 'Add a job');
+    await job.getByLabel('Job title').fill('Développeuse');
+    await job.getByLabel('Employer').fill('Société محمد');
+    const note = job.getByTestId('glyph-note');
+    await expect(note).toContainText('The PDF cannot show these characters');
+    await expect(note).toContainText('م ح د');
+    await expect(job.getByLabel('Employer')).toHaveAccessibleDescription(/cannot show these characters/);
+
+    // Searchable fields get the same note.
+    await job.getByLabel('City').fill('الرباط');
+    await page.keyboard.press('Escape');
+    await expect(job.getByTestId('glyph-note')).toHaveCount(2);
+
+    await goToStep(page, 'Review');
+    const warning = page.getByText('Characters the PDF cannot show').first().locator('xpath=ancestor::li');
+    await expect(warning).toContainText('Développeuse');
+    await expect(warning).toContainText('م ح د');
+    await warning.getByRole('button').click();
+    await expect(page.locator('input[name=employer]')).toBeFocused();
+
+    // Download asks first; "See in the review" goes there, "Download anyway" downloads.
+    await page.getByTestId('download').click();
+    const dialog = page.getByRole('dialog', { name: 'Some characters will be missing from the PDF' });
+    await expect(dialog).toContainText('2 fields contain');
+    await dialog.getByRole('button', { name: 'See in the review' }).click();
+    await expect(page.getByRole('heading', { name: 'Review', level: 2 })).toBeVisible();
+    const pdf = await downloadPdf(page, { exampleWarning: true });
+    const text = flat(pdfText(pdf));
+    expect(text).toContain('Société');
+    expect(text).not.toMatch(/[؀-ۿ]/);
+  });
+
+  test('in French, after the example warning, the second confirmation still opens', async ({ page }) => {
+    await page.goto('./#/editor');
+    await page.evaluate(() => localStorage.clear());
+    await page.evaluate(() => localStorage.setItem('cv-builder:prefs', JSON.stringify({ lang: 'fr', theme: 'light' })));
+    await page.reload();
+    await skipWelcome(page);
+    await page.getByTestId('try-example').click();
+    await page.getByRole('navigation', { name: 'Étapes du CV' }).getByRole('button', { name: 'Profil' }).click();
+    await page.getByLabel('Profil professionnel').fill('Bonjour مرحبا');
+    await expect(page.getByTestId('glyph-note')).toContainText('Le PDF ne peut pas afficher ces caractères');
+
+    const downloadPromise = page.waitForEvent('download');
+    await page.getByTestId('download').click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Télécharger quand même' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Des caractères manqueront dans le PDF' });
+    await expect(dialog).toContainText('Un champ contient');
+    await dialog.getByRole('button', { name: 'Télécharger quand même' }).click();
+    await downloadPromise;
+  });
+});
