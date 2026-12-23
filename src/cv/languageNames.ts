@@ -14,6 +14,26 @@ const CODES = [
   'xh', 'af', 'ti', 'om', 'ff', 'bm', 'eo', 'la', 'ht', 'yi',
 ];
 
+/** Names some browsers (Chromium among them) do not know. Used only when Intl has none. */
+const FALLBACK: Record<string, Record<Lang, string>> = {
+  ary: { en: 'Moroccan Arabic', fr: 'Arabe marocain' },
+  zgh: { en: 'Standard Moroccan Tamazight', fr: 'Amazighe standard marocain' },
+  kab: { en: 'Kabyle', fr: 'Kabyle' },
+  shi: { en: 'Tachelhit', fr: 'Tachelhit' },
+  tzm: { en: 'Central Atlas Tamazight', fr: 'Amazighe de l’Atlas central' },
+  ff: { en: 'Fula', fr: 'Peul' },
+};
+
+/** Other words people search with. */
+const ALIASES: Record<string, string[]> = {
+  ary: ['Darija', 'Arabe dialectal'],
+  zgh: ['Tamazight', 'Amazigh', 'Berbère', 'Berber'],
+  tzm: ['Tamazight', 'Amazigh', 'Berbère', 'Berber'],
+  shi: ['Chleuh', 'Tashelhit', 'Amazigh', 'Berbère'],
+  kab: ['Berbère', 'Berber', 'Amazigh'],
+  ff: ['Fulfulde', 'Pulaar', 'Fulani'],
+};
+
 const cache = new Map<Lang, Map<string, string>>();
 
 function names(lang: Lang): Map<string, string> {
@@ -27,7 +47,7 @@ function names(lang: Lang): Map<string, string> {
     display = null;
   }
   for (const code of CODES) {
-    const name = display?.of(code);
+    const name = display?.of(code) || FALLBACK[code]?.[lang];
     // French writes language names in lower case; on a CV they start with a capital.
     if (name) map.set(code, name.charAt(0).toLocaleUpperCase(lang) + name.slice(1));
   }
@@ -49,7 +69,7 @@ export function searchLanguages(query: string, cvLang: Lang): Suggestion[] {
   const shown = names(cvLang);
   const alt = names(other);
   const codes = CODES.filter((c) => shown.has(c));
-  const ranked = rankSuggestions(codes, query, (c) => [shown.get(c)!, alt.get(c) ?? '', c]);
+  const ranked = rankSuggestions(codes, query, (c) => [shown.get(c)!, alt.get(c) ?? '', c, ...(ALIASES[c] ?? [])]);
   return ranked.map((c) => {
     const value = shown.get(c)!;
     const otherName = alt.get(c);

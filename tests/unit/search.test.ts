@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { newEntry } from '../../src/cv/defaults';
 import { searchLanguages } from '../../src/cv/languageNames';
 import { browsePlaces, searchPlaces } from '../../src/cv/places';
@@ -22,6 +22,31 @@ describe('languages', () => {
     expect(searchLanguages('ENGLISH', 'fr')[0]?.value).toBe('Anglais');
     expect(searchLanguages('arabe', 'en').map((s) => s.value)).toEqual(expect.arrayContaining(['Arabic', 'Moroccan Arabic']));
     expect(searchLanguages('espa', 'fr')[0]).toEqual({ value: 'Espagnol', detail: 'Spanish' });
+  });
+
+  it('knows Moroccan languages even when the browser does not', () => {
+    expect(searchLanguages('darija', 'fr')[0]?.value).toBe('Arabe marocain');
+    expect(searchLanguages('tamazight', 'en').map((s) => s.value)).toEqual(
+      expect.arrayContaining(['Standard Moroccan Tamazight', 'Central Atlas Tamazight']),
+    );
+  });
+
+  it('falls back to its own names when Intl has none (as in Chromium)', async () => {
+    const Real = Intl.DisplayNames;
+    class Partial extends Real {
+      of(code: string) {
+        return ['ary', 'zgh', 'kab', 'shi', 'tzm', 'ff'].includes(code) ? undefined : super.of(code);
+      }
+    }
+    vi.stubGlobal('Intl', { ...Intl, DisplayNames: Partial });
+    vi.resetModules();
+    try {
+      const fresh = await import('../../src/cv/languageNames');
+      expect(fresh.searchLanguages('darija', 'fr')[0]?.value).toBe('Arabe marocain');
+      expect(fresh.searchLanguages('peul', 'en')[0]?.value).toBe('Fula');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('a new language starts without a level, never "Native"', () => {
