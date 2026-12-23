@@ -124,6 +124,7 @@ export const fr: Messages = {
     linkedin: 'LinkedIn',
     website: 'Site web ou portfolio',
     optional: 'facultatif',
+    cvLanguageHint: 'Définit les titres et les dates de votre CV. Votre texte n’est jamais traduit.',
     summary: 'Profil professionnel',
     summaryPh: 'Professeure de sciences curieuse, plus de 8 ans d’expérience et…',
     jobTitle: 'Intitulé du poste',

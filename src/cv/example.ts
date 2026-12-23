@@ -7,7 +7,7 @@ export function exampleCV(lang: Lang): CV {
   if (lang === 'fr') {
     return {
       isExample: true,
-      settings: { cvLanguage: 'fr', paper: 'A4' },
+      settings: { cvLanguage: 'fr', paper: 'A4', cvLanguageChosen: false },
       contact: {
         fullName: 'Élise Garnier',
         headline: 'Cheffe de projet logistique',
@@ -75,7 +75,7 @@ export function exampleCV(lang: Lang): CV {
   }
   return {
     isExample: true,
-    settings: { cvLanguage: 'en', paper: 'A4' },
+    settings: { cvLanguage: 'en', paper: 'A4', cvLanguageChosen: false },
     contact: {
       fullName: 'Jordan Ellis',
       headline: 'Customer Support Team Lead',

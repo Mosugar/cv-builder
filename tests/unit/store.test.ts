@@ -12,7 +12,7 @@ describe('reducer', () => {
     let s = reducer(start(), { type: 'contact', field: 'fullName', value: 'Zoé Œuvray' });
     s = reducer(s, { type: 'settings', patch: { paper: 'LETTER' } });
     expect(s.cv.contact.fullName).toBe('Zoé Œuvray');
-    expect(s.cv.settings).toEqual({ cvLanguage: 'en', paper: 'LETTER' });
+    expect(s.cv.settings).toEqual({ cvLanguage: 'en', paper: 'LETTER', cvLanguageChosen: false });
   });
 
   it('adds, updates, reorders and deletes entries with undo', () => {

@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { loadCV, saveCV } from '../cv/storage';
 import { reducer, type Action, type State } from '../cv/store';
+import type { Lang } from '../cv/types';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
 const SAVE_DELAY = 400;
 
 /** The CV state, restored from localStorage on start and saved automatically after each change. */
-export function useCv() {
-  const [state, rawDispatch] = useReducer(reducer, undefined, (): State => ({ cv: loadCV(), lastDeleted: null }));
+export function useCv(lang: Lang) {
+  const [state, rawDispatch] = useReducer(reducer, undefined, (): State => ({ cv: loadCV(lang), lastDeleted: null }));
   const [status, setStatus] = useState<SaveStatus>('saved');
   const first = useRef(true);
 

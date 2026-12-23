@@ -15,7 +15,16 @@ export function newId(): string {
 }
 
 export function defaultSettings(lang: CVSettings['cvLanguage'] = 'en'): CVSettings {
-  return { cvLanguage: lang, paper: 'A4' };
+  return { cvLanguage: lang, paper: 'A4', cvLanguageChosen: false };
+}
+
+/**
+ * An empty CV whose language the user never picked follows the interface language.
+ * Returns the updated CV, or null when nothing should change.
+ */
+export function followInterfaceLanguage(cv: CV, lang: CVSettings['cvLanguage']): CV | null {
+  if (cv.settings.cvLanguageChosen || cv.settings.cvLanguage === lang || hasContent(cv)) return null;
+  return { ...cv, settings: { ...cv.settings, cvLanguage: lang } };
 }
 
 export function emptyCV(settings: CVSettings = defaultSettings()): CV {

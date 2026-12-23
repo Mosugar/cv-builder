@@ -64,8 +64,9 @@ export const cvSchema = z.object({
     .object({
       cvLanguage: z.enum(['en', 'fr']).default('en'),
       paper: z.enum(['A4', 'LETTER']).default('A4'),
+      cvLanguageChosen: z.boolean().default(false),
     })
-    .default({ cvLanguage: 'en', paper: 'A4' }),
+    .default({ cvLanguage: 'en', paper: 'A4', cvLanguageChosen: false }),
   isExample: z.boolean().default(false),
 });
 

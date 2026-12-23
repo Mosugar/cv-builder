@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Download, Eye, Loader2, PencilLine, Sparkles, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STEPS, type StepId } from '../cv/checks';
-import { hasContent } from '../cv/defaults';
+import { followInterfaceLanguage, hasContent } from '../cv/defaults';
 import { exampleCV } from '../cv/example';
 import { parseCVJson, toCVFile } from '../cv/schema';
 import { clearSavedCV } from '../cv/storage';
@@ -72,8 +72,8 @@ function downloadBlob(blob: Blob, name: string) {
 }
 
 export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme: (t: ThemePref) => void }) {
-  const { t } = useI18n();
-  const { state, dispatch, status } = useCv();
+  const { t, lang } = useI18n();
+  const { state, dispatch, status } = useCv(lang);
   const { cv } = state;
   const [step, setStep] = useState<StepId>('contact');
   const [view, setView] = useState<'edit' | 'preview'>('edit');
@@ -90,6 +90,14 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     setToast({ ...data, id: toastId.current });
   }, []);
   const closeToast = useCallback(() => setToast(null), []);
+
+  // An empty CV whose language was never picked follows the interface language.
+  useEffect(() => {
+    const next = followInterfaceLanguage(cv, lang);
+    if (next) dispatch({ type: 'settings', patch: { cvLanguage: next.settings.cvLanguage } });
+  }, [cv, lang, dispatch]);
+
+  const setCvLanguage = (value: Lang) => dispatch({ type: 'settings', patch: { cvLanguage: value, cvLanguageChosen: true } });
 
   // Offer "Undo" after each deletion.
   useEffect(() => {
@@ -132,7 +140,8 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
 
   const loadExample = () => {
     const apply = () => {
-      dispatch({ type: 'replace', cv: exampleCV(cv.settings.cvLanguage) });
+      // The example uses the interface language, unless the user already picked a CV language.
+      dispatch({ type: 'replace', cv: exampleCV(cv.settings.cvLanguageChosen ? cv.settings.cvLanguage : lang) });
       showToast({ message: t.example.replacedNotice });
     };
     if (hasContent(cv) && !cv.isExample) {
@@ -195,6 +204,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     });
 
   const stepProps = { cv, dispatch };
+  const contactProps = { ...stepProps, setCvLanguage };
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
@@ -301,7 +311,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
           <p className="eyebrow mb-2">{t.steps.stepOf(index + 1, STEPS.length)}</p>
           {step === 'contact' && (
             <>
-              <ContactStep {...stepProps} />
+              <ContactStep {...contactProps} />
               {!hasContent(cv) && (
                 <div className="mt-8 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-line p-4 text-sm text-muted">
                   <Sparkles className="size-4 text-accent-text" aria-hidden />
@@ -352,7 +362,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
               <select
                 className="rounded-md border border-line bg-surface px-2 py-1 text-sm text-ink"
                 value={cv.settings.cvLanguage}
-                onChange={(e) => dispatch({ type: 'settings', patch: { cvLanguage: e.target.value as Lang } })}
+                onChange={(e) => setCvLanguage(e.target.value as Lang)}
                 data-testid="cv-language"
               >
                 <option value="en">English</option>

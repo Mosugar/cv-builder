@@ -122,6 +122,7 @@ export const en = {
     linkedin: 'LinkedIn',
     website: 'Website or portfolio',
     optional: 'optional',
+    cvLanguageHint: 'Sets the headings and dates on your CV. Your own text is never translated.',
     summary: 'Professional summary',
     summaryPh: 'Curious science teacher with 8+ years of experience and a track record of…',
     jobTitle: 'Job title',

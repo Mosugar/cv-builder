@@ -64,6 +64,8 @@ export interface CourseEntry {
 export interface CVSettings {
   cvLanguage: Lang;
   paper: Paper;
+  /** True once the user picks the CV language themselves; it then never follows the interface. */
+  cvLanguageChosen: boolean;
 }
 
 export interface CV {
