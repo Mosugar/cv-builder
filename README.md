@@ -17,10 +17,11 @@ No account, no payment, no watermark, no limits. There is no server: your data s
 - **Guided steps**: contact, experience, education (with courses), skills (with languages), summary and review. You can jump to any step at any time.
 - **Live preview of the real PDF**: the pages you see are the actual PDF, rendered with pdf.js.
 - **One clean template**: single column, standard headings, no photo, icons or tables. Contact details are plain text under your name. Each line of a description becomes a bullet. Empty fields leave no trace, and your text is never re-cased.
-- **Direct PDF download**: real text with an embedded font (IBM Plex Sans) that covers French accents and ligatures (é è ç œ É Ç…). Multi-page, A4 by default or US Letter. No automatic hyphenation. Entry titles are kept with their first line when a page breaks.
-- **English and French** interface, with a separate choice for the CV language (it controls headings and date formats, for example “Mar 2021 – Present” or “mars 2021 – Aujourd’hui”).
-- **Autosave** to your browser with a visible “Saved” status. **Undo** after deleting an entry.
-- **Try with an example**: fills in a fictional CV, clearly marked as an example and removable in one click. It never replaces your own data without asking first.
+- **Direct PDF download**: real text with an embedded font (IBM Plex Sans) that covers French accents and ligatures (é è ç œ É Ç…). Multi-page, A4 by default or US Letter. Each entry reads title, employer or school, then dates, so parsers attach every date to the right entry. No automatic hyphenation; long URLs and words wrap without added hyphens. Entry titles are kept with their first line when a page breaks.
+- **English and French** interface, with a separate choice for the CV language on the first step (it controls headings, date formats and language levels, for example “Mar 2021 – Present” or “mars 2021 – Aujourd’hui”). A new CV starts in the interface language; a CV you have started, or a language you picked, is never changed.
+- **Autosave** to your browser with a visible “Saved” status. The current step is kept in the address, so a reload brings you back to it.
+- **Undo and redo** across many steps, with buttons or Ctrl/⌘+Z and Ctrl/⌘+Shift+Z (inside a text field, these keep their usual text-editing meaning).
+- **Try with an example**: fills in a fictional CV in your language. Every field you have not replaced yet is tracked: the review lists them with a link to each, a download asks first (it never blocks), and “Remove example content” clears only those fields, keeping everything you wrote. It can be undone, and the example never replaces your own data without asking first.
 - **Your data, your control**: JSON export, validated JSON import, and “Clear my data”.
 - **Review step** with simple, explained checks: missing contact details, missing dates, empty descriptions, CVs longer than two pages. There is deliberately no “ATS score”.
 - **Accessible**: real labels and buttons, visible focus, full keyboard use, works at 390 px wide with an Edit / Preview switch, respects `prefers-reduced-motion`. Light and dark interface; the CV itself is always on white.
