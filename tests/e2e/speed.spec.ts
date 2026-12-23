@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 /** Holds back any script that contains the PDF engine, to prove the form never waits for it. */
 async function delayPdfEngine(page: Page, ms: number) {
   await page.route('**/assets/*.js', async (route) => {
