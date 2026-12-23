@@ -171,6 +171,31 @@ export async function pdfLinks(file: string): Promise<string[]> {
   return out;
 }
 
+/** The colour (as #rrggbb) of the first occurrence of a text in the PDF, read with MuPDF. */
+export async function pdfTextColor(file: string, text: string): Promise<string | null> {
+  const mupdf = await import('mupdf');
+  const doc = mupdf.Document.openDocument(new Uint8Array(readFileSync(file)), 'application/pdf');
+  const chars: Array<{ c: string; color: number[] }> = [];
+  for (let n = 0; n < doc.countPages(); n++) {
+    doc.loadPage(n).toStructuredText('preserve-whitespace').walk({ onChar: (c, _o, _f, _s, _q, color) => chars.push({ c, color: [...color] }) });
+  }
+  const i = chars.map((ch) => ch.c).join('').indexOf(text);
+  if (i < 0) return null;
+  const hex = (v: number) => Math.round(v * 255).toString(16).padStart(2, '0');
+  return `#${chars[i]!.color.map(hex).join('')}`;
+}
+
+/** Fonts embedded in the PDF, from poppler's pdffonts. */
+export function pdfFonts(file: string): string {
+  return execFileSync('pdffonts', [file], { encoding: 'utf8' });
+}
+
+/** Number of images in the PDF, from poppler's pdfimages. */
+export function pdfImageCount(file: string): number {
+  const out = execFileSync('pdfimages', ['-list', file], { encoding: 'utf8' });
+  return out.split('\n').slice(2).filter((l) => l.trim()).length;
+}
+
 export function pdfInfo(file: string): { pages: number; size: string } {
   const out = execFileSync('pdfinfo', [file], { encoding: 'utf8' });
   return {
