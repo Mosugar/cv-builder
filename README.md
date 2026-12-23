@@ -50,8 +50,8 @@ This is checked automatically: the end-to-end tests fill in a one-page and a thr
 Requirements: Node.js 22.12+ (or 20.19+).
 
 ```bash
-git clone https://github.com/aliyara290/Cv-Builder.git
-cd Cv-Builder
+git clone https://github.com/Mosugar/cv-builder.git
+cd cv-builder
 npm install
 npm run dev        # http://localhost:5173
 ```

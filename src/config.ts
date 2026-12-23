@@ -1,5 +1,5 @@
 /** Public repository, used for the footer and the "Star on GitHub" link. */
-export const REPO_URL = 'https://github.com/aliyara290/Cv-Builder';
+export const REPO_URL = 'https://github.com/Mosugar/cv-builder';
 
 export const AUTHORS = [
   { name: 'Ali Yara', url: 'https://github.com/aliyara290' },
