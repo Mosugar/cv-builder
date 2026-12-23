@@ -62,6 +62,7 @@ export const fr: Messages = {
     review: 'Relecture',
     stepOf: (n, total) => `Étape ${n} sur ${total}`,
     next: 'Suivant',
+    nextTo: (step) => `Suivant : ${step}`,
     back: 'Retour',
     nav: 'Étapes du CV',
   },
@@ -198,7 +199,7 @@ export const fr: Messages = {
     allGood: 'Aucun problème détecté. Relisez votre CV une dernière fois dans l’aperçu, puis téléchargez-le.',
     warnings: 'À corriger',
     tips: 'Suggestions facultatives',
-    goTo: 'Aller à l’étape',
+    goTo: (step) => `Aller à l’étape « ${step} »`,
     stats: (words, pages) => `${words} mots${pages ? ` · ${pages === 1 ? '1 page' : `${pages} pages`}` : ''}`,
     noScore:
       'Il n’y a volontairement pas de « score ATS » ici : aucun outil ne peut savoir comment chaque logiciel lira votre CV. Ces vérifications couvrent les problèmes faciles à repérer et à corriger.',

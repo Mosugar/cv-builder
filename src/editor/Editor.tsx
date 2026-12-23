@@ -103,6 +103,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
 
   // Move focus to the new step's heading so keyboard and screen reader users follow along.
   useEffect(() => {
+    document.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (!stepChanged.current) return;
     document.getElementById('step-title')?.focus({ preventScroll: true });
     document.getElementById('main')?.scrollTo({ top: 0 });
@@ -328,7 +329,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
             )}
             {index < STEPS.length - 1 ? (
               <button type="button" className="btn-outline" onClick={() => goTo(STEPS[index + 1]!)}>
-                {t.steps.next}: {t.steps[STEPS[index + 1]!]}
+                {t.steps.nextTo(t.steps[STEPS[index + 1]!])}
                 <ArrowRight className="size-4" aria-hidden />
               </button>
             ) : (

@@ -42,7 +42,7 @@ export function ReviewStep({
         </div>
         {c.step !== 'review' && (
           <button type="button" className="btn-ghost shrink-0 self-start px-3 text-accent-text" onClick={() => goTo(c.step)}>
-            {t.review.goTo}: {t.steps[c.step]}
+            {t.review.goTo(t.steps[c.step])}
             <ArrowRight className="size-4" aria-hidden />
           </button>
         )}

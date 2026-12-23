@@ -60,6 +60,7 @@ export const en = {
     review: 'Review',
     stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
     next: 'Next',
+    nextTo: (step: string) => `Next: ${step}`,
     back: 'Back',
     nav: 'CV steps',
   },
@@ -193,7 +194,7 @@ export const en = {
     allGood: 'No problems found. Read your CV once more on the preview, then download it.',
     warnings: 'Worth fixing',
     tips: 'Optional suggestions',
-    goTo: 'Go to step',
+    goTo: (step: string) => `Go to ${step}`,
     stats: (words: number, pages: number | null) =>
       `${words} words${pages ? ` · ${pages === 1 ? '1 page' : `${pages} pages`}` : ''}`,
     noScore:
