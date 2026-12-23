@@ -11,4 +11,4 @@ They are distributed under the **MIT + Commons Clause** licence in [`LICENSE.md`
 | `DotGrid.tsx` | https://reactbits.dev/backgrounds/dot-grid |
 | `FadeContent.tsx` | https://reactbits.dev/animations/fade-content |
 
-Local changes are kept to a minimum and are marked with a `// local change:` comment.
+The files are used as published, without local changes.
