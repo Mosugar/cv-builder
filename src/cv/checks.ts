@@ -1,4 +1,5 @@
 import { compareDates } from './format';
+import { glyphSample, missingGlyphs, pdfFields, type PdfField } from './glyphs';
 import type { CV, DateRange, Lang, ListSection, PartialDate } from './types';
 
 export type StepId = 'contact' | 'experience' | 'education' | 'skills' | 'summary' | 'sections' | 'design' | 'review';
@@ -56,7 +57,8 @@ export type CheckId =
   | 'sameLevel'
   | 'overlap'
   | 'futureDate'
-  | 'longSpan';
+  | 'longSpan'
+  | 'missingGlyphs';
 
 export interface Check {
   id: CheckId;
@@ -70,6 +72,8 @@ export interface Check {
   /** The field to focus when jumping to the entry. */
   field?: string;
   pages?: number;
+  /** Characters the PDF cannot draw, for 'missingGlyphs'. */
+  chars?: string;
 }
 
 export const MAX_PAGES = 2;
@@ -109,6 +113,30 @@ function rangeMonths(r: DateRange, now: number): [number, number] | null {
   const start = monthIndex(r.start, false);
   const end = r.current ? now : monthIndex(r.end, true);
   return start === null || end === null ? null : [start, end];
+}
+
+/** The CV section a field belongs to, to skip hidden sections (contact details are always shown). */
+function sectionOf(cv: CV, f: PdfField): string | null {
+  if (f.step === 'contact') return null;
+  if (f.step === 'summary') return 'summary';
+  if (f.section === 'custom') return `custom:${cv.custom.find((e) => e.id === f.entryId)?.sectionId}`;
+  if (f.section) return f.section;
+  // A custom section's own title carries the section id.
+  return `custom:${f.entryId}`;
+}
+
+/** Text the PDF would leave out because no embedded font can draw it, one warning per field. */
+export function glyphChecks(cv: CV): Check[] {
+  const hidden = new Set<string>(cv.layout.hidden);
+  const checks: Check[] = [];
+  for (const f of pdfFields(cv)) {
+    const missing = missingGlyphs(f.text, cv.design.font);
+    if (!missing.length) continue;
+    const section = sectionOf(cv, f);
+    if (section && hidden.has(section)) continue;
+    checks.push({ id: 'missingGlyphs', severity: 'warning', step: f.step, section: f.section, entryId: f.entryId, field: f.field, subject: f.subject, chars: glyphSample(missing) });
+  }
+  return checks;
 }
 
 export function runChecks(cv: CV, pageCount: number | null): Check[] {
@@ -222,6 +250,8 @@ export function runChecks(cv: CV, pageCount: number | null): Check[] {
       }
     }
   }
+
+  checks.push(...glyphChecks(cv));
 
   if (pageCount !== null && pageCount > MAX_PAGES) {
     checks.push({ id: 'tooLong', step: 'review', severity: 'warning', pages: pageCount });

@@ -103,6 +103,10 @@ export const fr: Messages = {
       `${n === 1 ? 'Un champ contient' : `${n} champs contiennent`} encore le texte de l’exemple fictif. Vous pouvez télécharger quand même, ou vérifier d’abord.`,
     downloadAnyway: 'Télécharger quand même',
     reviewFirst: 'Vérifier d’abord',
+    confirmGlyphsTitle: 'Des caractères manqueront dans le PDF',
+    confirmGlyphsBody: (n) =>
+      `${n === 1 ? 'Un champ contient' : `${n} champs contiennent`} des caractères que les polices du PDF ne peuvent pas afficher, par exemple l’écriture arabe. Ils n’apparaîtront pas dans le PDF. Vous pouvez télécharger quand même, ou ${n === 1 ? 'le' : 'les'} voir dans la relecture.`,
+    seeInReview: 'Voir dans la relecture',
     exampleBadge: 'Exemple',
     confirmExampleTitle: 'Remplacer votre CV par l’exemple ?',
     confirmExampleBody:
@@ -193,6 +197,9 @@ export const fr: Messages = {
     monthWithoutYear: 'Ajoutez une année, sinon la date n’apparaîtra pas.',
     endBeforeStart: 'La date de fin est antérieure à la date de début.',
     url: 'Cette adresse semble incomplète.',
+  },
+  glyphs: {
+    field: 'Le PDF ne peut pas afficher ces caractères avec la police choisie, ils manqueront :',
   },
   sections: {
     contactIntro:
@@ -298,6 +305,10 @@ export const fr: Messages = {
       },
       futureDate: { title: 'Une date est dans le futur', why: 'Une date de début ou une date de fin passée postérieure à aujourd’hui est sans doute une faute de frappe.' },
       longSpan: { title: 'Période inhabituellement longue', why: 'Plus de 45 ans pour un seul élément : l’année contient sans doute une faute de frappe.' },
+      missingGlyphs: {
+        title: 'Caractères que le PDF ne peut pas afficher',
+        why: 'Les polices du PDF couvrent seulement les alphabets latin, grec et cyrillique. Les autres écritures, comme l’arabe, n’apparaîtraient pas. Écrivez ce texte en lettres latines, ou supprimez-le.',
+      },
     },
   },
   tips: {

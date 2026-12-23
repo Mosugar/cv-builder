@@ -1,6 +1,7 @@
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { useContext, useEffect, useId, useRef, useState } from 'react';
 import type { Suggestion } from '../cv/search';
+import { GlyphNote } from './fields';
 import { useI18n } from '../i18n';
 import { CvLangContext } from './cvLang';
 
@@ -137,7 +138,7 @@ export function Combobox({ credit, label, value, onChange, search, browse, prepa
           aria-expanded={open}
           aria-controls={listId}
           aria-activedescendant={open && active >= 0 ? `${id}-opt-${active}` : undefined}
-          aria-describedby={`${id}-hint`}
+          aria-describedby={`${id}-hint ${id}-glyphs`}
           className="field-input pr-10"
           value={value}
           placeholder={placeholder}
@@ -179,6 +180,7 @@ export function Combobox({ credit, label, value, onChange, search, browse, prepa
       <p id={`${id}-hint`} className="sr-only">
         {t.fields.search.hint}
       </p>
+      <GlyphNote id={`${id}-glyphs`} value={value} />
       <ul
         ref={listRef}
         id={listId}

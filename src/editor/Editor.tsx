@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, Eye, Loader2, PencilLine, Redo2, Sparkles, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { STEPS, type StepId } from '../cv/checks';
+import { STEPS, glyphChecks, type StepId } from '../cv/checks';
 import { defaultDesign, followInterfaceLanguage, hasContent, newId, sectionOrder } from '../cv/defaults';
 import { safeDesign, tighterDesigns } from '../cv/design';
 import { CV_HEADINGS } from '../cv/format';
@@ -35,7 +35,7 @@ import { LibraryDialog, type LibraryItem } from './LibraryDialog';
 import { Preview, type PickTargets } from './Preview';
 import { Toast, type ToastData } from './Toast';
 import { WelcomeDialog, type WelcomeAnswers } from './WelcomeDialog';
-import { CvLangContext } from './cvLang';
+import { CvFontContext, CvLangContext } from './cvLang';
 import { DesignStep } from './steps/DesignStep';
 import { SectionsStep } from './steps/SectionsStep';
 import { useCv, type SaveStatus } from './useCv';
@@ -225,14 +225,27 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
   const goToField = (f: ExampleField) => goTo(f.step, { section: f.section, entryId: f.entryId, field: f.field });
   const index = STEPS.indexOf(step);
 
+  // Warn, never block: the user can always download anyway.
   const download = () => {
-    if (leftovers.length === 0) return void startDownload();
-    // Warn, never block: the user can always download anyway.
+    if (leftovers.length === 0) return checkGlyphs();
     setConfirm({
       title: t.editor.confirmExampleDownloadTitle,
       body: t.editor.confirmExampleDownloadBody(leftovers.length),
       confirmLabel: t.editor.downloadAnyway,
       cancelLabel: t.editor.reviewFirst,
+      onCancel: () => goTo('review'),
+      onConfirm: checkGlyphs,
+    });
+  };
+
+  const checkGlyphs = () => {
+    const missing = glyphChecks(cv).length;
+    if (missing === 0) return void startDownload();
+    setConfirm({
+      title: t.editor.confirmGlyphsTitle,
+      body: t.editor.confirmGlyphsBody(missing),
+      confirmLabel: t.editor.downloadAnyway,
+      cancelLabel: t.editor.seeInReview,
       onCancel: () => goTo('review'),
       onConfirm: () => void startDownload(),
     });
@@ -533,6 +546,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
         {/* Form */}
         <main id="main" tabIndex={-1} className={`${view === 'preview' ? 'max-lg:hidden' : ''} px-4 pb-32 pt-4 focus:outline-none sm:px-8 lg:pb-16 lg:pt-10`}>
           <CvLangContext.Provider value={cv.settings.cvLanguage}>
+          <CvFontContext.Provider value={cv.design.font}>
           <FocusContext.Provider value={focusRequest}>
           <p className="eyebrow mb-2">{t.steps.stepOf(index + 1, STEPS.length)}</p>
           {step === 'contact' && (
@@ -566,6 +580,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
             />
           )}
           </FocusContext.Provider>
+          </CvFontContext.Provider>
           </CvLangContext.Provider>
 
           <div className="mt-12 flex items-center justify-between gap-3 border-t border-line pt-5">

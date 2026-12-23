@@ -56,8 +56,9 @@ export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest | 
               type="button"
               className={request.danger ? 'btn bg-danger text-white hover:brightness-110 dark:text-black' : 'btn-primary'}
               onClick={() => {
-                request.onConfirm();
+                // Close first, so an action that opens another confirmation keeps it open.
                 onClose();
+                request.onConfirm();
               }}
             >
               {request.confirmLabel}

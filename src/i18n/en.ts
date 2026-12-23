@@ -101,6 +101,10 @@ export const en = {
       `${n === 1 ? 'One field still holds' : `${n} fields still hold`} text from the fictional example. You can download anyway, or review ${n === 1 ? 'it' : 'them'} first.`,
     downloadAnyway: 'Download anyway',
     reviewFirst: 'Review it first',
+    confirmGlyphsTitle: 'Some characters will be missing from the PDF',
+    confirmGlyphsBody: (n: number) =>
+      `${n === 1 ? 'One field contains' : `${n} fields contain`} characters that the PDF fonts cannot show, such as Arabic script. They will be left out of the PDF. You can download anyway, or see ${n === 1 ? 'it' : 'them'} in the review.`,
+    seeInReview: 'See in the review',
     exampleBadge: 'Example',
     confirmExampleTitle: 'Replace your CV with the example?',
     confirmExampleBody:
@@ -191,6 +195,9 @@ export const en = {
     monthWithoutYear: 'Add a year, or the date will not appear.',
     endBeforeStart: 'The end date is before the start date.',
     url: 'This address looks incomplete.',
+  },
+  glyphs: {
+    field: 'The PDF cannot show these characters with the chosen font, so they will be missing:',
   },
   sections: {
     contactIntro: 'Recruiters and ATS look for these details first. They appear as plain text under your name.',
@@ -294,6 +301,10 @@ export const en = {
       },
       futureDate: { title: 'A date is in the future', why: 'A start date or a past end date later than today is probably a typo.' },
       longSpan: { title: 'Unusually long period', why: 'More than 45 years in one entry is probably a typo in the year.' },
+      missingGlyphs: {
+        title: 'Characters the PDF cannot show',
+        why: 'The fonts in the PDF cover Latin, Greek and Cyrillic letters only. Other scripts, such as Arabic, would be left out. Write this text in Latin letters, or remove it.',
+      },
     },
   },
   tips: {

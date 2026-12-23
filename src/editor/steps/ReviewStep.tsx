@@ -95,6 +95,12 @@ export function ReviewStep({
             {text.title}
             {c.subject ? <span className="font-normal text-muted"> · {c.subject}</span> : null}
             {c.pages ? <span className="font-normal text-muted"> · {t.editor.pages(c.pages)}</span> : null}
+            {c.chars ? (
+              <span className="font-normal text-muted">
+                {' · '}
+                <bdi>{c.chars}</bdi>
+              </span>
+            ) : null}
           </p>
           <p className="mt-0.5 text-sm leading-relaxed text-muted">{text.why}</p>
         </div>

@@ -2,7 +2,8 @@ import { useContext, useId, type ReactNode } from 'react';
 import { MONTH_NAMES } from '../cv/format';
 import { dateError, type FieldError } from '../cv/checks';
 import type { PartialDate } from '../cv/types';
-import { CvLangContext } from './cvLang';
+import { glyphSample, missingGlyphs } from '../cv/glyphs';
+import { CvFontContext, CvLangContext } from './cvLang';
 import { useI18n } from '../i18n';
 
 function Message({ id, error }: { id: string; error: FieldError | null }) {
@@ -10,6 +11,20 @@ function Message({ id, error }: { id: string; error: FieldError | null }) {
   return (
     <p id={id} className="mt-1 min-h-0 text-[13px] text-danger empty:hidden" role={error ? 'status' : undefined}>
       {error ? t.errors[error] : ''}
+    </p>
+  );
+}
+
+/** Says which characters the PDF cannot draw with the CV font; renders nothing otherwise. */
+export function GlyphNote({ id, value }: { id: string; value: string }) {
+  const { t } = useI18n();
+  const font = useContext(CvFontContext);
+  const missing = font ? missingGlyphs(value, font) : [];
+  if (!missing.length) return null;
+  return (
+    <p id={id} className="mt-1 text-[13px] text-danger" role="status" data-testid="glyph-note">
+      {t.glyphs.field}{' '}
+      <bdi className="font-medium">{glyphSample(missing)}</bdi>
     </p>
   );
 }
@@ -56,7 +71,7 @@ export function TextField({
 }) {
   const id = useId();
   const cvLang = useContext(CvLangContext);
-  const describedBy = [hint ? `${id}-hint` : '', `${id}-err`].filter(Boolean).join(' ');
+  const describedBy = [hint ? `${id}-hint` : '', `${id}-err`, `${id}-glyphs`].filter(Boolean).join(' ');
   return (
     <div className={className}>
       <Label htmlFor={id} label={label} optional={optional} />
@@ -81,6 +96,7 @@ export function TextField({
         </p>
       ) : null}
       <Message id={`${id}-err`} error={error} />
+      <GlyphNote id={`${id}-glyphs`} value={value} />
     </div>
   );
 }
@@ -114,10 +130,11 @@ export function TextArea({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-describedby={[hint ? `${id}-hint` : '', `${id}-glyphs`].filter(Boolean).join(' ')}
         spellCheck
         lang={cvLang}
       />
+      <GlyphNote id={`${id}-glyphs`} value={value} />
     </div>
   );
 }
