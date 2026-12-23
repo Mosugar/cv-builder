@@ -1,12 +1,18 @@
 import { newId } from './defaults';
+import { snapshotOf } from './exampleTracking';
 import type { CV, Lang } from './types';
 
 /** A fictional CV used by "Try with an example". People and companies are invented. */
 export function exampleCV(lang: Lang): CV {
+  const cv = buildExample(lang);
+  return { ...cv, example: snapshotOf(cv) };
+}
+
+function buildExample(lang: Lang): CV {
   const d = (year: string, month = '') => ({ year, month });
   if (lang === 'fr') {
     return {
-      isExample: true,
+      example: null,
       settings: { cvLanguage: 'fr', paper: 'A4', cvLanguageChosen: false },
       contact: {
         fullName: 'Élise Garnier',
@@ -74,7 +80,7 @@ export function exampleCV(lang: Lang): CV {
     };
   }
   return {
-    isExample: true,
+    example: null,
     settings: { cvLanguage: 'en', paper: 'A4', cvLanguageChosen: false },
     contact: {
       fullName: 'Jordan Ellis',

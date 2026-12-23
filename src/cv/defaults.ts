@@ -37,7 +37,7 @@ export function emptyCV(settings: CVSettings = defaultSettings()): CV {
     languages: [],
     courses: [],
     settings: { ...settings },
-    isExample: false,
+    example: null,
   };
 }
 

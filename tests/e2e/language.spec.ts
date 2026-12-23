@@ -34,7 +34,7 @@ test.describe('French interface', () => {
     await freshEditor(page);
     await page.getByTestId('try-example').click();
     await expect(page.getByLabel('Nom complet')).toHaveValue('Élise Garnier');
-    const t = flat(pdfText(await downloadPdf(page)));
+    const t = flat(pdfText(await downloadPdf(page, { exampleWarning: true })));
     expect(t).toContain('Profil');
     expect(t).toContain('Aujourd’hui');
     expect(t).toContain('Langue maternelle');

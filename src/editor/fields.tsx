@@ -122,7 +122,9 @@ export function SelectField({
   onChange,
   options,
   className = '',
+  name,
 }: {
+  name?: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -133,7 +135,7 @@ export function SelectField({
   return (
     <div className={className}>
       <Label htmlFor={id} label={label} />
-      <select id={id} className="field-input" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} name={name} className="field-input" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -148,7 +150,9 @@ export function Checkbox({
   label,
   checked,
   onChange,
+  name,
 }: {
+  name?: string;
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
@@ -159,6 +163,7 @@ export function Checkbox({
       <input
         id={id}
         type="checkbox"
+        name={name}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         className="size-4 rounded border-line accent-[var(--accent)]"
@@ -178,7 +183,10 @@ export function DateField({
   disabled = false,
   extraError = null,
   children,
+  name,
 }: {
+  /** Base name of the controls: "<name>-month" and "<name>-year". */
+  name?: string;
   legend: string;
   value: PartialDate;
   onChange: (v: PartialDate) => void;
@@ -199,6 +207,7 @@ export function DateField({
           </label>
           <select
             id={`${id}-m`}
+            name={name ? `${name}-month` : undefined}
             className="field-input disabled:opacity-50"
             value={value.month}
             disabled={disabled}
@@ -218,6 +227,7 @@ export function DateField({
           </label>
           <input
             id={`${id}-y`}
+            name={name ? `${name}-year` : undefined}
             className="field-input disabled:opacity-50"
             inputMode="numeric"
             maxLength={4}

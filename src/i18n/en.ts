@@ -85,8 +85,15 @@ export const en = {
     paper: 'Paper size',
     paperA4: 'A4',
     paperLetter: 'US Letter',
-    exampleBanner: 'This is a fictional example CV. Explore it, then remove it to start your own.',
-    removeExample: 'Remove example',
+    exampleBanner: (n: number) =>
+      `Your CV still contains example content (${n === 1 ? '1 field' : `${n} fields`}). Replace it with your own, or remove it.`,
+    removeExample: 'Remove example content',
+    seeExampleList: 'See what is left',
+    confirmExampleDownloadTitle: 'Your CV still contains example content',
+    confirmExampleDownloadBody: (n: number) =>
+      `${n === 1 ? 'One field still holds' : `${n} fields still hold`} text from the fictional example. You can download anyway, or review ${n === 1 ? 'it' : 'them'} first.`,
+    downloadAnyway: 'Download anyway',
+    reviewFirst: 'Review it first',
     exampleBadge: 'Example',
     confirmExampleTitle: 'Replace your CV with the example?',
     confirmExampleBody:
@@ -201,6 +208,8 @@ export const en = {
     goTo: (step: string) => `Go to ${step}`,
     stats: (words: number, pages: number | null) =>
       `${words} words${pages ? ` · ${pages === 1 ? '1 page' : `${pages} pages`}` : ''}`,
+    exampleTitle: 'Example content still in your CV',
+    exampleWhy: 'These fields still hold the fictional example. Replace or delete them before you send your CV.',
     noScore:
       'There is no “ATS score” here on purpose: no tool can know how every system will read your CV. These checks cover the problems that are easy to spot and fix.',
     checks: {
@@ -240,7 +249,7 @@ export const en = {
   },
   example: {
     replacedNotice: 'Example loaded.',
-    removedNotice: 'Example removed.',
+    removedNotice: 'Example content removed. Your own text was kept.',
   },
 };
 

@@ -113,10 +113,14 @@ export async function fillCV(page: Page, cv: FakeCV) {
   await page.getByLabel('Professional summary').fill(cv.summary);
 }
 
-/** Clicks "Download PDF" and returns the saved file path. */
-export async function downloadPdf(page: Page): Promise<string> {
+/**
+ * Clicks "Download PDF" and returns the saved file path. With `exampleWarning`, confirms the
+ * warning shown while the CV still contains example content.
+ */
+export async function downloadPdf(page: Page, { exampleWarning = false } = {}): Promise<string> {
   const downloadPromise = page.waitForEvent('download');
   await page.getByTestId('download').click();
+  if (exampleWarning) await page.getByRole('dialog').getByRole('button', { name: /Download anyway|Télécharger quand même/ }).click();
   const download = await downloadPromise;
   const dir = mkdtempSync(join(tmpdir(), 'cv-e2e-'));
   const file = join(dir, download.suggestedFilename());

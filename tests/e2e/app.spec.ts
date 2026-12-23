@@ -128,7 +128,7 @@ test('no request leaves the site', async ({ page, baseURL }) => {
   await page.getByRole('link', { name: 'Start my CV' }).first().click();
   await page.getByTestId('try-example').click();
   await expect(page.getByTestId('preview-pages').locator('canvas').first()).toBeVisible({ timeout: 15_000 });
-  await downloadPdf(page);
+  await downloadPdf(page, { exampleWarning: true });
   for (const step of ['Experience', 'Education', 'Skills', 'Summary', 'Review']) await goToStep(page, step);
   expect(foreign).toEqual([]);
 });

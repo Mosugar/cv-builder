@@ -52,7 +52,7 @@ export function EducationStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch }
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label={t.fields.course} value={x.name} onChange={(name) => update({ name })} name="course" className="sm:col-span-2" />
             <TextField label={t.fields.institution} value={x.institution} onChange={(institution) => update({ institution })} name="institution" />
-            <DateField legend={t.fields.date} value={x.date} onChange={(date) => update({ date })} />
+            <DateField legend={t.fields.date} name="date" value={x.date} onChange={(date) => update({ date })} />
             <TextArea
               label={t.fields.description}
               optional

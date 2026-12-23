@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { SCHEMA_VERSION, newId } from './defaults';
+import { exampleCV } from './example';
+import { legacySnapshot } from './exampleTracking';
 import type { CV } from './types';
 
 const MAX_SHORT = 300;
@@ -34,7 +36,8 @@ const range = {
 
 const list = <T extends z.ZodType>(item: T) => z.array(item).max(MAX_ITEMS).default([]);
 
-export const cvSchema = z.object({
+/** The CV content; also used for the snapshot of the example. */
+const contentShape = {
   contact: z
     .object({
       fullName: short,
@@ -60,6 +63,10 @@ export const cvSchema = z.object({
     }),
   ),
   courses: list(z.object({ id, name: short, institution: short, date: partialDate, description: long })),
+};
+
+export const cvSchema = z.object({
+  ...contentShape,
   settings: z
     .object({
       cvLanguage: z.enum(['en', 'fr']).default('en'),
@@ -67,7 +74,9 @@ export const cvSchema = z.object({
       cvLanguageChosen: z.boolean().default(false),
     })
     .default({ cvLanguage: 'en', paper: 'A4', cvLanguageChosen: false }),
-  isExample: z.boolean().default(false),
+  example: z.object(contentShape).nullable().default(null),
+  /** Older files: replaced by `example`, migrated in parseCVFile. */
+  isExample: z.boolean().optional(),
 });
 
 /** The envelope used for localStorage and JSON export. */
@@ -116,7 +125,10 @@ export function parseCVFile(data: unknown): ParseResult {
     const first = result.error.issues.slice(0, 3).map(formatIssue).join('; ');
     return { ok: false, error: `The file has invalid data. ${first}` };
   }
-  return { ok: true, cv: result.data as CV };
+  const { isExample, ...cv } = result.data;
+  const parsed = cv as CV;
+  if (isExample && !parsed.example) parsed.example = legacySnapshot(parsed, exampleCV(parsed.settings.cvLanguage));
+  return { ok: true, cv: parsed };
 }
 
 export function parseCVJson(text: string): ParseResult {

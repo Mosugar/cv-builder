@@ -77,9 +77,14 @@ export interface CV {
   languages: LanguageEntry[];
   courses: CourseEntry[];
   settings: CVSettings;
-  /** True while the CV holds the built-in fictional example. */
-  isExample: boolean;
+  /**
+   * A copy of the fictional example as it was loaded, or null. Fields still equal to it are
+   * example content; everything else was written by the user.
+   */
+  example: ExampleSnapshot | null;
 }
+
+export type ExampleSnapshot = Pick<CV, 'contact' | 'summary' | 'experience' | 'education' | 'skills' | 'languages' | 'courses'>;
 
 export type ListSection = 'experience' | 'education' | 'skills' | 'languages' | 'courses';
 

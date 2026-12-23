@@ -1,8 +1,10 @@
 import { ArrowLeft, ArrowRight, Check, Download, Eye, Loader2, PencilLine, Redo2, Sparkles, Undo2, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STEPS, type StepId } from '../cv/checks';
 import { followInterfaceLanguage, hasContent } from '../cv/defaults';
 import { exampleCV } from '../cv/example';
+import { exampleLeftovers, hasOwnContent, removeExampleContent, type ExampleField } from '../cv/exampleTracking';
+import { FocusContext, fieldSelector, type FocusRequest } from './focus';
 import { parseCVJson, toCVFile } from '../cv/schema';
 import { clearSavedCV } from '../cv/storage';
 import type { CV, Lang, Paper } from '../cv/types';
@@ -85,6 +87,8 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   const [downloading, setDownloading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const stepChanged = useRef(false);
+  const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const leftovers = useMemo(() => exampleLeftovers(cv), [cv]);
   const toastId = useRef(0);
 
   const showToast = useCallback((data: Omit<ToastData, 'id'>) => {
@@ -135,19 +139,41 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   useEffect(() => {
     document.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (!stepChanged.current) return;
+    // A link from the review goes straight to the field; otherwise focus the step heading.
+    const target = focusRequest ? document.querySelector<HTMLElement>(fieldSelector(focusRequest)) : null;
+    if (target) {
+      target.focus();
+      target.scrollIntoView({ block: 'center' });
+      return;
+    }
     document.getElementById('step-title')?.focus({ preventScroll: true });
     document.getElementById('main')?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
-  }, [step]);
+  }, [step, focusRequest]);
 
-  const goTo = (s: StepId) => {
+  const goTo = (s: StepId, focus: FocusRequest | null = null) => {
     stepChanged.current = true;
+    setFocusRequest(focus);
     setStep(s);
     setView('edit');
   };
+  const goToField = (f: ExampleField) => goTo(f.step, { section: f.section, entryId: f.entryId, field: f.field });
   const index = STEPS.indexOf(step);
 
-  const download = async () => {
+  const download = () => {
+    if (leftovers.length === 0) return void startDownload();
+    // Warn, never block: the user can always download anyway.
+    setConfirm({
+      title: t.editor.confirmExampleDownloadTitle,
+      body: t.editor.confirmExampleDownloadBody(leftovers.length),
+      confirmLabel: t.editor.downloadAnyway,
+      cancelLabel: t.editor.reviewFirst,
+      onCancel: () => goTo('review'),
+      onConfirm: () => void startDownload(),
+    });
+  };
+
+  const startDownload = async () => {
     setDownloading(true);
     try {
       const blob = await renderCvPdf(cv);
@@ -166,7 +192,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
       dispatch({ type: 'replace', cv: exampleCV(cv.settings.cvLanguageChosen ? cv.settings.cvLanguage : lang) });
       showToast({ message: t.example.replacedNotice });
     };
-    if (hasContent(cv) && !cv.isExample) {
+    if (hasOwnContent(cv)) {
       setConfirm({
         title: t.editor.confirmExampleTitle,
         body: t.editor.confirmExampleBody,
@@ -179,9 +205,15 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     }
   };
 
+  // Removes only what is still example content, as one undoable step.
   const removeExample = () => {
-    dispatch({ type: 'clear' });
-    showToast({ message: t.example.removedNotice });
+    dispatch({ type: 'replace', cv: removeExampleContent(cv) });
+    showToast({
+      message: t.example.removedNotice,
+      action: { label: t.editor.undo, onClick: () => dispatch({ type: 'undo' }) },
+      duration: 15000,
+      revision: state.revision + 1,
+    });
   };
 
   const exportJson = () => {
@@ -201,7 +233,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
       dispatch({ type: 'replace', cv: result.cv });
       showToast({ message: t.editor.imported });
     };
-    if (hasContent(cv) && !cv.isExample) {
+    if (hasOwnContent(cv)) {
       setConfirm({
         title: t.editor.confirmImportTitle,
         body: t.editor.confirmImportBody,
@@ -303,17 +335,24 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
         />
       </header>
 
-      {cv.isExample && (
-        <div className="border-b border-line bg-warn-soft px-3 py-2.5 sm:px-5" data-testid="example-banner">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <span className="inline-flex items-center gap-2 font-medium text-ink">
+      {leftovers.length > 0 && (
+        <div className="border-b border-line bg-warn-soft px-3 py-2 sm:px-5" data-testid="example-banner">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+            <span className="inline-flex items-center gap-2 text-ink">
               <Sparkles className="size-4 shrink-0" aria-hidden />
-              {t.editor.exampleBanner}
+              {t.editor.exampleBanner(leftovers.length)}
             </span>
-            <button type="button" className="btn-outline px-3 py-1" onClick={removeExample}>
-              <X className="size-4" aria-hidden />
-              {t.editor.removeExample}
-            </button>
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <button type="button" className="inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-2" onClick={removeExample}>
+                <X className="size-3.5" aria-hidden />
+                {t.editor.removeExample}
+              </button>
+              {step !== 'review' && (
+                <button type="button" className="text-muted underline underline-offset-2 hover:text-ink" onClick={() => goTo('review')}>
+                  {t.editor.seeExampleList}
+                </button>
+              )}
+            </span>
           </div>
         </div>
       )}
@@ -354,6 +393,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
 
         {/* Form */}
         <main id="main" tabIndex={-1} className={`${view === 'preview' ? 'max-lg:hidden' : ''} px-4 pb-32 pt-4 focus:outline-none sm:px-8 lg:pb-16 lg:pt-10`}>
+          <FocusContext.Provider value={focusRequest}>
           <p className="eyebrow mb-2">{t.steps.stepOf(index + 1, STEPS.length)}</p>
           {step === 'contact' && (
             <>
@@ -372,7 +412,10 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
           {step === 'education' && <EducationStep {...stepProps} />}
           {step === 'skills' && <SkillsStep {...stepProps} />}
           {step === 'summary' && <SummaryStep {...stepProps} />}
-          {step === 'review' && <ReviewStep cv={cv} pageCount={pageCount} goTo={goTo} />}
+          {step === 'review' && (
+            <ReviewStep cv={cv} pageCount={pageCount} goTo={goTo} leftovers={leftovers} goToField={goToField} />
+          )}
+          </FocusContext.Provider>
 
           <div className="mt-12 flex items-center justify-between gap-3 border-t border-line pt-5">
             {index > 0 ? (
@@ -428,7 +471,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
               </select>
             </label>
             <span className="ml-auto flex items-center gap-2 text-xs tabular-nums text-muted">
-              {cv.isExample && (
+              {leftovers.length > 0 && (
                 <span className="rounded bg-warn-soft px-1.5 py-0.5 font-semibold text-ink">{t.editor.exampleBadge}</span>
               )}
               {pageCount ? t.editor.pages(pageCount) : null}

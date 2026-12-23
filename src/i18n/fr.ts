@@ -87,8 +87,15 @@ export const fr: Messages = {
     paper: 'Format du papier',
     paperA4: 'A4',
     paperLetter: 'US Letter',
-    exampleBanner: 'Ceci est un CV d’exemple fictif. Explorez-le, puis retirez-le pour commencer le vôtre.',
-    removeExample: 'Retirer l’exemple',
+    exampleBanner: (n) =>
+      `Votre CV contient encore du contenu d’exemple (${n === 1 ? '1 champ' : `${n} champs`}). Remplacez-le par le vôtre, ou retirez-le.`,
+    removeExample: 'Retirer le contenu d’exemple',
+    seeExampleList: 'Voir ce qui reste',
+    confirmExampleDownloadTitle: 'Votre CV contient encore du contenu d’exemple',
+    confirmExampleDownloadBody: (n) =>
+      `${n === 1 ? 'Un champ contient' : `${n} champs contiennent`} encore le texte de l’exemple fictif. Vous pouvez télécharger quand même, ou vérifier d’abord.`,
+    downloadAnyway: 'Télécharger quand même',
+    reviewFirst: 'Vérifier d’abord',
     exampleBadge: 'Exemple',
     confirmExampleTitle: 'Remplacer votre CV par l’exemple ?',
     confirmExampleBody:
@@ -205,6 +212,8 @@ export const fr: Messages = {
     tips: 'Suggestions facultatives',
     goTo: (step) => `Aller à l’étape « ${step} »`,
     stats: (words, pages) => `${words} mots${pages ? ` · ${pages === 1 ? '1 page' : `${pages} pages`}` : ''}`,
+    exampleTitle: 'Contenu d’exemple encore présent dans votre CV',
+    exampleWhy: 'Ces champs contiennent encore l’exemple fictif. Remplacez-les ou supprimez-les avant d’envoyer votre CV.',
     noScore:
       'Il n’y a volontairement pas de « score ATS » ici : aucun outil ne peut savoir comment chaque logiciel lira votre CV. Ces vérifications couvrent les problèmes faciles à repérer et à corriger.',
     checks: {
@@ -244,6 +253,6 @@ export const fr: Messages = {
   },
   example: {
     replacedNotice: 'Exemple chargé.',
-    removedNotice: 'Exemple retiré.',
+    removedNotice: 'Contenu d’exemple retiré. Votre texte a été conservé.',
   },
 };

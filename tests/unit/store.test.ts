@@ -48,7 +48,7 @@ describe('reducer', () => {
     expect(hasContent(s.cv)).toBe(true);
     s = reducer(s, { type: 'clear' });
     expect(hasContent(s.cv)).toBe(false);
-    expect(s.cv.isExample).toBe(false);
+    expect(s.cv.example).toBeNull();
     expect(s.cv.settings.cvLanguage).toBe('fr');
   });
 });

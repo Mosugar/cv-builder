@@ -1,7 +1,9 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, Info } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Info, Sparkles } from 'lucide-react';
 import { runChecks, type Check, type StepId } from '../../cv/checks';
+import type { ExampleField } from '../../cv/exampleTracking';
 import type { CV } from '../../cv/types';
 import { useI18n } from '../../i18n';
+import type { Messages } from '../../i18n/en';
 import { StepHeader } from './common';
 
 function countWords(cv: CV): number {
@@ -14,14 +16,31 @@ function countWords(cv: CV): number {
   return parts.join(' ').split(/\s+/).filter(Boolean).length;
 }
 
+/** "Experience › Support Specialist › Employer", in the interface language. */
+function exampleFieldLabel(t: Messages, f: ExampleField): string {
+  const fields = t.fields as Record<string, string>;
+  const names: Record<string, string> = {
+    title: t.fields.jobTitle,
+    name: f.section === 'skills' ? t.fields.skill : f.section === 'languages' ? t.fields.language : t.fields.course,
+  };
+  const area =
+    f.section === 'courses' ? t.sections.coursesTitle : f.section === 'languages' ? t.sections.languagesTitle : t.steps[f.step];
+  const field = names[f.field] ?? fields[f.field] ?? f.field;
+  return [area, f.section && f.section !== 'skills' ? f.entryLabel || t.list.untitled : '', field].filter(Boolean).join(' › ');
+}
+
 export function ReviewStep({
   cv,
   pageCount,
   goTo,
+  leftovers,
+  goToField,
 }: {
   cv: CV;
   pageCount: number | null;
   goTo: (step: StepId) => void;
+  leftovers: ExampleField[];
+  goToField: (f: ExampleField) => void;
 }) {
   const { t } = useI18n();
   const checks = runChecks(cv, pageCount);
@@ -54,6 +73,29 @@ export function ReviewStep({
     <section aria-labelledby="step-title">
       <StepHeader id="step-title" title={t.steps.review} intro={t.sections.reviewIntro} />
       <p className="mb-6 text-sm tabular-nums text-muted">{t.review.stats(countWords(cv), pageCount)}</p>
+
+      {leftovers.length > 0 && (
+        <section aria-labelledby="example-left" className="mb-8 rounded-lg border border-line bg-warn-soft/60 p-4">
+          <h3 id="example-left" className="flex items-center gap-2 text-sm font-semibold text-ink">
+            <Sparkles className="size-4" aria-hidden />
+            {t.review.exampleTitle} ({leftovers.length})
+          </h3>
+          <p className="mt-1 text-sm text-muted">{t.review.exampleWhy}</p>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {leftovers.map((f) => (
+              <li key={`${f.entryId ?? 'c'}-${f.field}`}>
+                <button
+                  type="button"
+                  className="rounded-md border border-line bg-surface px-2.5 py-1 text-left text-[13px] text-ink hover:border-ink"
+                  onClick={() => goToField(f)}
+                >
+                  {exampleFieldLabel(t, f)}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {warnings.length === 0 ? (
         <p className="flex items-start gap-2.5 rounded-lg bg-surface p-4 text-ink" role="status">

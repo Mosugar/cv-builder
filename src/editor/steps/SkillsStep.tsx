@@ -36,6 +36,7 @@ export function SkillsStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch }) {
             <TextField label={t.fields.language} value={l.name} onChange={(name) => update({ name })} name="language" />
             <SelectField
               label={t.fields.level}
+              name="level"
               value={l.level}
               onChange={(level) => update({ level: level as LanguageLevel })}
               options={[

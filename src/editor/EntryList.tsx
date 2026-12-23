@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { newId } from '../cv/defaults';
 import type { ListEntryMap, ListSection } from '../cv/types';
 import { useI18n } from '../i18n';
+import { FocusContext } from './focus';
 import type { CvDispatch } from './useCv';
 
 interface Props<S extends ListSection> {
@@ -26,7 +27,11 @@ export function EntryList<S extends ListSection>({
   compact = false,
 }: Props<S>) {
   const { t } = useI18n();
-  const [open, setOpen] = useState<string | null>(null);
+  const focus = useContext(FocusContext);
+  // Arriving from a review link opens the entry concerned.
+  const [open, setOpen] = useState<string | null>(() =>
+    focus?.section === section && focus.entryId && entries.some((e) => e.id === focus.entryId) ? focus.entryId : null,
+  );
   const focusId = useRef<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
