@@ -114,7 +114,7 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
                   duration={0.4}
                   trigger="load"
                   textAlign="left"
-                  className="font-display text-[clamp(2.75rem,7.5vw,5.75rem)] leading-[0.98] tracking-[-0.01em]"
+                  className="font-display text-[clamp(2.75rem,7.5vw,5.75rem)] leading-[0.98] tracking-[-0.01em] pb-[0.14em] -mb-[0.14em]"
                 />
               )}
               <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted">{l.lead}</p>
