@@ -9,6 +9,7 @@ import { getDocument, OPS } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { defaultDesign, emptyCV, newId } from '../../src/cv/defaults';
 import { FONTS } from '../../src/cv/design';
+import { missingGlyphs } from '../../src/cv/glyphs';
 import type { CV, FontId } from '../../src/cv/types';
 import { CvDocument } from '../../src/pdf/CvDocument';
 import { FONT_FILES } from '../../src/pdf/fontFiles';
@@ -229,4 +230,24 @@ describe.each(FONTS.map((f) => f.id))('PDF with %s', (font) => {
       }
     });
   }
+});
+
+// The warning must match the PDF: what it accepts is in the text, what it flags is not.
+describe.each(FONTS.map((f) => f.id))('scripts the PDF cannot show, with %s', (font) => {
+  it('flags exactly the characters left out of the PDF', async () => {
+    const cv = emptyCV({ cvLanguage: 'fr', paper: 'A4', cvLanguageChosen: true });
+    const accepted = 'Ελένη Иванова Œuvre « déjà » – 12 €';
+    const flagged = 'محمد';
+    cv.design = { ...defaultDesign(), font };
+    cv.contact.fullName = 'Test';
+    cv.summary = `${accepted} ${flagged}`;
+    expect(missingGlyphs(accepted, font)).toEqual([]);
+    expect(missingGlyphs(flagged, font)).toEqual(['م', 'ح', 'د']);
+
+    const parsed = await parse(await renderToBuffer(<CvDocument cv={cv} />));
+    for (const text of [parsed.pdfjsText, parsed.mupdfText]) {
+      expect(flat(text)).toContain(accepted);
+      for (const ch of flagged) expect(text).not.toContain(ch);
+    }
+  });
 });
