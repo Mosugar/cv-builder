@@ -64,3 +64,14 @@ test('downloading with example content asks first but never blocks', async ({ pa
   expect(t).toContain('Karim Benhaddou');
   expect(t).not.toContain('Jordan');
 });
+
+test('the review never says "no problems" while example content remains, and names skills', async ({ page }) => {
+  await openEmptyEditor(page);
+  await page.getByTestId('try-example').click();
+  await page.getByLabel('Full name').fill('Karim Benhaddou');
+  await goToStep(page, 'Review');
+  const group = page.getByRole('region', { name: /Example content still in your CV/ });
+  await expect(group.getByRole('button', { name: 'Skills › Zendesk' })).toBeVisible();
+  await expect(page.getByText(/^No problems found/)).toHaveCount(0);
+  await expect(page.getByText('No other problems found.')).toBeVisible();
+});

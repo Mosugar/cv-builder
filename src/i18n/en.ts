@@ -204,6 +204,7 @@ export const en = {
   },
   review: {
     allGood: 'No problems found. Read your CV once more on the preview, then download it.',
+    noOtherProblem: 'No other problems found.',
     warnings: 'Worth fixing',
     tips: 'Optional suggestions',
     goTo: (step: string) => `Go to ${step}`,

@@ -17,17 +17,36 @@ function countWords(cv: CV): number {
   return parts.join(' ').split(/\s+/).filter(Boolean).length;
 }
 
+function fieldName(t: Messages, f: ExampleField): string {
+  const fields = t.fields as Record<string, string>;
+  if (f.section === 'skills') return f.entryLabel || t.fields.skill;
+  if (f.field === 'title') return t.fields.jobTitle;
+  if (f.field === 'name') return f.section === 'languages' ? t.fields.language : t.fields.course;
+  return fields[f.field] ?? f.field;
+}
+
+/** Leftovers grouped by entry (all skills share one row), keeping the order of the steps. */
+function groupLeftovers(t: Messages, leftovers: ExampleField[]) {
+  const groups = new Map<string, { title: string; fields: ExampleField[] }>();
+  for (const f of leftovers) {
+    const key = f.section === 'skills' ? 'skills' : f.entryId ?? f.step;
+    if (!groups.has(key)) {
+      const area =
+        f.section === 'courses' ? t.sections.coursesTitle : f.section === 'languages' ? t.sections.languagesTitle : t.steps[f.step];
+      const entry = f.section && f.section !== 'skills' ? f.entryLabel || t.list.untitled : '';
+      groups.set(key, { title: [area, entry].filter(Boolean).join(' › '), fields: [] });
+    }
+    groups.get(key)!.fields.push(f);
+  }
+  return [...groups.values()];
+}
+
 /** "Experience › Support Specialist › Employer", in the interface language. */
 function exampleFieldLabel(t: Messages, f: ExampleField): string {
-  const fields = t.fields as Record<string, string>;
-  const names: Record<string, string> = {
-    title: t.fields.jobTitle,
-    name: f.section === 'skills' ? t.fields.skill : f.section === 'languages' ? t.fields.language : t.fields.course,
-  };
   const area =
     f.section === 'courses' ? t.sections.coursesTitle : f.section === 'languages' ? t.sections.languagesTitle : t.steps[f.step];
-  const field = names[f.field] ?? fields[f.field] ?? f.field;
-  return [area, f.section && f.section !== 'skills' ? f.entryLabel || t.list.untitled : '', field].filter(Boolean).join(' › ');
+  const entry = f.section && f.section !== 'skills' ? f.entryLabel || t.list.untitled : '';
+  return [area, entry, fieldName(t, f)].filter(Boolean).join(' › ');
 }
 
 export function ReviewStep({
@@ -110,16 +129,23 @@ export function ReviewStep({
             {t.review.exampleTitle} ({leftovers.length})
           </h3>
           <p className="mt-1 text-sm text-muted">{t.review.exampleWhy}</p>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {leftovers.map((f) => (
-              <li key={`${f.entryId ?? 'c'}-${f.field}`}>
-                <button
-                  type="button"
-                  className="rounded-md border border-line bg-surface px-2.5 py-1 text-left text-[13px] text-ink hover:border-ink"
-                  onClick={() => goToField(f)}
-                >
-                  {exampleFieldLabel(t, f)}
-                </button>
+          <ul className="mt-3 divide-y divide-line/70">
+            {groupLeftovers(t, leftovers).map((g) => (
+              <li key={g.title} className="py-2">
+                <p className="text-[13px] font-medium text-ink">{g.title}</p>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {g.fields.map((f) => (
+                    <button
+                      key={`${f.entryId ?? 'c'}-${f.field}`}
+                      type="button"
+                      aria-label={exampleFieldLabel(t, f)}
+                      className="rounded border border-line bg-surface px-2 py-0.5 text-[13px] text-ink hover:border-ink"
+                      onClick={() => goToField(f)}
+                    >
+                      {fieldName(t, f)}
+                    </button>
+                  ))}
+                </div>
               </li>
             ))}
           </ul>
@@ -129,7 +155,7 @@ export function ReviewStep({
       {warnings.length === 0 ? (
         <p className="flex items-start gap-2.5 rounded-lg bg-surface p-4 text-ink" role="status">
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-accent-text" aria-hidden />
-          {t.review.allGood}
+          {leftovers.length > 0 ? t.review.noOtherProblem : t.review.allGood}
         </p>
       ) : (
         <div>

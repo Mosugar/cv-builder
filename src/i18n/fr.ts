@@ -209,6 +209,7 @@ export const fr: Messages = {
   },
   review: {
     allGood: 'Aucun problème détecté. Relisez votre CV une dernière fois dans l’aperçu, puis téléchargez-le.',
+    noOtherProblem: 'Aucun autre problème détecté.',
     warnings: 'À corriger',
     tips: 'Suggestions facultatives',
     goTo: (step) => `Aller à l’étape « ${step} »`,
