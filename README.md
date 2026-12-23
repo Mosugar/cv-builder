@@ -1,5 +1,7 @@
 # CV Builder
 
+**Live: [cv-builder-six-nu.vercel.app](https://cv-builder-six-nu.vercel.app)**
+
 [![CI](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 A free, open source CV builder that runs entirely in your browser. Write your CV step by step, watch the real PDF update as you type, and download a single-column PDF made of real, selectable text.
@@ -131,6 +133,6 @@ tests/
 
 **Limites** : les polices du PDF couvrent l’alphabet latin (avec tous les accents français, €, œ, les guillemets et les tirets), le grec et le cyrillique. Les autres écritures, comme l’arabe, l’hébreu, le chinois ou le japonais, et les emoji ne peuvent pas être affichées et manqueraient dans le PDF. L’éditeur le signale : un message sous le champ indique les caractères concernés, la relecture liste chaque champ avec un lien vers lui, et le téléchargement demande une confirmation (sans jamais le bloquer). Enfin, aucun outil ne peut garantir qu’un CV passera tous les ATS. Ce projet ne le promet pas et n’affiche pas de « score ATS ».
 
-Pour lancer le projet : `npm install` puis `npm run dev`.
+En ligne : [cv-builder-six-nu.vercel.app](https://cv-builder-six-nu.vercel.app). Pour lancer le projet : `npm install` puis `npm run dev`.
 
 Auteurs : Ali Yara ([@aliyara290](https://github.com/aliyara290)) et Mohamed Sekkar ([@Mosugar](https://github.com/Mosugar)). Licence MIT, sauf le dossier `src/components/react-bits/` (licence MIT + Commons Clause de React Bits).
