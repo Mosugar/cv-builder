@@ -441,3 +441,36 @@ test.describe('390px screen', () => {
     expect(await noOverflow()).toBe(true);
   });
 });
+
+test('JSON export and import carry the design, links, projects and custom sections; a refresh keeps them', async ({ page }) => {
+  await openEmptyEditor(page);
+  await page.getByLabel('Full name').fill('Round Trip');
+  await addLink(page, 'GitHub', 'github.com/round-trip');
+  await goToStep(page, 'Sections');
+  await page.getByRole('button', { name: 'Awards' }).click();
+  await page.getByRole('checkbox', { name: 'Show “Languages” on the CV' }).uncheck();
+  await goToStep(page, 'Design');
+  await page.getByRole('radio', { name: /Lato/ }).check();
+  await page.getByTestId('colors-headings').getByTitle('Green').click();
+
+  await page.reload();
+  const before = await savedCV(page);
+  expect(before.design).toMatchObject({ font: 'lato', colors: { headings: '#2f6b4f' } });
+
+  await page.getByRole('button', { name: 'Data and settings' }).click();
+  const dl = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export my data (JSON)' }).click();
+  const json = await (await dl).path();
+  await page.getByRole('button', { name: 'Data and settings' }).click();
+  await page.getByRole('button', { name: 'Clear my data' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Clear my data' }).click();
+  await expect(page.getByTestId('library-button')).toContainText('Untitled CV');
+
+  await page.getByTestId('import-input').setInputFiles(json);
+  await expect(page.getByTestId('library-button')).toContainText('Round Trip');
+  const after = await savedCV(page);
+  expect(after.design).toEqual(before.design);
+  expect(after.links).toEqual(before.links);
+  expect(after.customSections).toEqual(before.customSections);
+  expect(after.layout).toEqual(before.layout);
+});
