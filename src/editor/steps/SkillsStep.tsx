@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n';
 import { EntryList } from '../EntryList';
 import { SelectField, TextField } from '../fields';
 import type { CvDispatch } from '../useCv';
+import { LanguageNameField } from '../smartFields';
 import { StepHeader, SubHeader, Tip } from './common';
 
 const LEVELS: Exclude<LanguageLevel, ''>[] = ['native', 'fluent', 'advanced', 'intermediate', 'basic'];
@@ -33,7 +34,7 @@ export function SkillsStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch }) {
         summarize={(l) => ({ title: l.name })}
         renderFields={(l, update) => (
           <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-[1fr_11rem]">
-            <TextField label={t.fields.language} value={l.name} onChange={(name) => update({ name })} name="language" />
+            <LanguageNameField label={t.fields.language} value={l.name} onChange={(name) => update({ name })} name="language" />
             <SelectField
               label={t.fields.level}
               name="level"

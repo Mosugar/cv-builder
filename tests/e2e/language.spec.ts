@@ -1,10 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { downloadPdf, flat, pdfText } from './helpers';
+import { downloadPdf, flat, pdfText, skipWelcome } from './helpers';
 
 async function freshEditor(page: Page) {
   await page.goto('./#/editor');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await skipWelcome(page);
   await page.locator('input[name=fullName]').waitFor();
 }
 
@@ -62,8 +63,10 @@ test('a language the user picked is kept when the interface changes', async ({ p
   await page.getByRole('button', { name: 'EN' }).first().click();
   await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
   // And an untouched empty CV follows the interface.
+  await expect(page.getByTestId('save-status')).toHaveAttribute('data-status', 'saved');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await skipWelcome(page);
   await page.getByRole('button', { name: 'FR' }).first().click();
   await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
 });

@@ -1,5 +1,5 @@
-import { emptyCV, newEntry } from './defaults';
-import type { CV, CVSettings, Contact, ListEntryMap, ListSection } from './types';
+import { emptyCV, newEntry, sectionOrder } from './defaults';
+import type { CV, CVSettings, Contact, Design, Layout, ListEntryMap, ListSection, Photo, SectionId } from './types';
 
 export interface DeletedEntry {
   section: ListSection;
@@ -34,7 +34,13 @@ export type Action =
   | ({ type: 'contact'; field: keyof Contact; value: string } & Meta)
   | ({ type: 'summary'; value: string } & Meta)
   | ({ type: 'settings'; patch: Partial<CVSettings> } & Meta)
-  | ({ type: 'add'; section: ListSection; id?: string } & Meta)
+  | ({ type: 'design'; patch: Partial<Design> } & Meta)
+  | ({ type: 'layout'; patch: Partial<Layout> } & Meta)
+  | ({ type: 'photo'; photo: Photo | null } & Meta)
+  | ({ type: 'addSection'; id: string; title: string } & Meta)
+  | ({ type: 'renameSection'; id: string; title: string } & Meta)
+  | ({ type: 'removeSection'; id: string } & Meta)
+  | ({ type: 'add'; section: ListSection; id?: string; init?: Partial<ListEntryMap[ListSection]> } & Meta)
   | ({ type: 'update'; section: ListSection; id: string; patch: Partial<ListEntryMap[ListSection]> } & Meta)
   | ({ type: 'remove'; section: ListSection; id: string } & Meta)
   | ({ type: 'move'; section: ListSection; id: string; offset: -1 | 1 } & Meta)
@@ -69,8 +75,36 @@ export function applyEdit(cv: CV, action: Exclude<Action, { type: 'undo' | 'redo
       return cv.summary === action.value ? cv : { ...cv, summary: action.value };
     case 'settings':
       return { ...cv, settings: { ...cv.settings, ...action.patch } };
+    case 'design':
+      return { ...cv, design: { ...cv.design, ...action.patch, colors: { ...cv.design.colors, ...action.patch.colors } } };
+    case 'layout':
+      return { ...cv, layout: { ...cv.layout, ...action.patch } };
+    case 'photo':
+      return { ...cv, photo: action.photo };
+    case 'addSection': {
+      const key: SectionId = `custom:${action.id}`;
+      return {
+        ...cv,
+        customSections: [...cv.customSections, { id: action.id, title: action.title }],
+        layout: { ...cv.layout, order: [...sectionOrder(cv), key] },
+      };
+    }
+    case 'renameSection':
+      return {
+        ...cv,
+        customSections: cv.customSections.map((s) => (s.id === action.id ? { ...s, title: action.title } : s)),
+      };
+    case 'removeSection': {
+      const key: SectionId = `custom:${action.id}`;
+      return {
+        ...cv,
+        customSections: cv.customSections.filter((s) => s.id !== action.id),
+        custom: cv.custom.filter((e) => e.sectionId !== action.id),
+        layout: { order: cv.layout.order.filter((id) => id !== key), hidden: cv.layout.hidden.filter((id) => id !== key) },
+      };
+    }
     case 'add': {
-      const entry = newEntry(action.section);
+      const entry = { ...newEntry(action.section), ...action.init } as ListEntryMap[ListSection];
       if (action.id) entry.id = action.id;
       return setList(cv, action.section, [...getList(cv, action.section), entry]);
     }
@@ -84,12 +118,15 @@ export function applyEdit(cv: CV, action: Exclude<Action, { type: 'undo' | 'redo
       return setList(cv, action.section, list.filter((e) => e.id !== action.id));
     }
     case 'move': {
+      // Custom entries of all sections share one list: move past the next entry of the same section.
       const list = [...getList(cv, action.section)];
       const from = list.findIndex((e) => e.id === action.id);
-      const to = from + action.offset;
-      if (from === -1 || to < 0 || to >= list.length) return cv;
-      const [item] = list.splice(from, 1);
-      list.splice(to, 0, item!);
+      if (from === -1) return cv;
+      const group = (e: ListEntryMap[ListSection]) => ('sectionId' in e ? e.sectionId : '');
+      let to = from + action.offset;
+      while (to >= 0 && to < list.length && group(list[to]!) !== group(list[from]!)) to += action.offset;
+      if (to < 0 || to >= list.length) return cv;
+      [list[from], list[to]] = [list[to]!, list[from]!];
       return setList(cv, action.section, list);
     }
     case 'replace':
@@ -108,6 +145,11 @@ function groupKey(action: Action): string | null {
       return 'summary';
     case 'update':
       return `update.${action.section}.${action.id}.${Object.keys(action.patch).sort().join(',')}`;
+    case 'design':
+      // Dragging a slider or a colour picker is one step.
+      return `design.${Object.keys(action.patch).sort().join(',')}.${Object.keys(action.patch.colors ?? {}).join(',')}`;
+    case 'renameSection':
+      return `renameSection.${action.id}`;
     default:
       return null;
   }

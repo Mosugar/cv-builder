@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadPdf, fillCV, flat, openEmptyEditor, pdfLayoutText, pdfText, type FakeCV } from './helpers';
+import { downloadPdf, fillCV, flat, openEmptyEditor, pdfLayoutText, pdfLinks, pdfText, type FakeCV } from './helpers';
 
 const URL = 'https://github.com/test-max-oyelaran-featherstonehaugh-portfolio-very-long-url/projects';
 const LONG_SKILL = 'Supercalifragilisticexpialidociousframeworkexpertise';
@@ -43,8 +43,11 @@ test('long URLs and words wrap cleanly, with no added hyphens or dangling separa
   const layout = pdfLayoutText(file);
   const lines = layout.split('\n').map((l) => l.trim()).filter(Boolean);
 
-  // The URL comes out whole, exactly as typed, on a single line.
-  expect(lines.some((l) => l.includes(URL)), layout).toBe(true);
+  // The address is shown short (no https://), whole, on a single line, and opens the full URL.
+  const short = URL.replace('https://', '');
+  expect(lines.some((l) => l.includes(short)), layout).toBe(true);
+  expect(layout).not.toContain('https://');
+  expect(await pdfLinks(file)).toContain(URL);
   // A long word that fits on a line is never split.
   expect(lines.some((l) => l.includes(LONG_SKILL)), layout).toBe(true);
 

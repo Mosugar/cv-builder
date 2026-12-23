@@ -8,8 +8,8 @@ import { parseCVFile } from '../../src/cv/schema';
 describe('CV language', () => {
   it('a brand new CV uses the interface language', () => {
     localStorage.clear();
-    expect(loadCV('fr').settings.cvLanguage).toBe('fr');
-    expect(loadCV('en').settings.cvLanguage).toBe('en');
+    expect(loadCV('new-1', 'fr').settings.cvLanguage).toBe('fr');
+    expect(loadCV('new-2', 'en').settings.cvLanguage).toBe('en');
   });
 
   it('an empty CV follows the interface language until the user picks one', () => {

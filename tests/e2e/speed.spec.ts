@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { skipWelcome } from './helpers';
 
 test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
@@ -19,6 +20,7 @@ test('the form is usable before the PDF engine has loaded', async ({ page }) => 
   await page.goto('./');
   const start = Date.now();
   await page.goto('./#/editor');
+  await skipWelcome(page);
   await page.locator('input[name=fullName]').fill('Fast Form', { timeout: 2500 });
   expect(Date.now() - start).toBeLessThan(2500);
 });
@@ -31,6 +33,7 @@ test.describe('mobile', () => {
     await page.goto('./#/editor');
     await page.evaluate(() => localStorage.clear());
     await page.reload();
+    await skipWelcome(page);
     await page.locator('input[name=fullName]').fill('Count Pages');
     await page.getByRole('button', { name: 'Review', exact: true }).click();
     await expect(page.getByTestId('page-count')).toContainText('Counting pages');

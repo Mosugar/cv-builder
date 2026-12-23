@@ -13,26 +13,32 @@ export interface ExampleField {
   entryLabel?: string;
 }
 
-const LIST_FIELDS: { [S in ListSection]: string[] } = {
+type ExampleSection = Exclude<ListSection, 'custom'>;
+
+const LIST_FIELDS: { [S in ExampleSection]: string[] } = {
+  links: ['url', 'label'],
   experience: ['title', 'employer', 'city', 'start', 'end', 'description'],
+  projects: ['name', 'role', 'url', 'start', 'end', 'technologies', 'description'],
   education: ['degree', 'school', 'city', 'start', 'end', 'description'],
   skills: ['name'],
   languages: ['name', 'level'],
   courses: ['name', 'institution', 'date', 'description'],
 };
 
-const LIST_STEP: Record<ListSection, StepId> = {
+const LIST_STEP: Record<ExampleSection, StepId> = {
+  links: 'contact',
   experience: 'experience',
+  projects: 'experience',
   education: 'education',
   courses: 'education',
   skills: 'skills',
   languages: 'skills',
 };
 
-const SECTIONS = Object.keys(LIST_FIELDS) as ListSection[];
-const CONTACT_FIELDS = ['fullName', 'headline', 'email', 'phone', 'location', 'linkedin', 'website'] as const;
+const SECTIONS = Object.keys(LIST_FIELDS) as ExampleSection[];
+const CONTACT_FIELDS = ['fullName', 'headline', 'email', 'phone', 'location'] as const;
 
-type AnyEntry = ListEntryMap[ListSection] & Record<string, unknown>;
+type AnyEntry = ListEntryMap[ExampleSection] & Record<string, unknown>;
 
 /** The value compared for a field. "end" includes the "still here" box, since both show as the end date. */
 function valueOf(entry: AnyEntry, field: string): unknown {
@@ -59,7 +65,7 @@ function clearedValue(field: string): Record<string, unknown> {
 }
 
 function labelOf(entry: AnyEntry): string {
-  const label = (entry.title ?? entry.degree ?? entry.name ?? '') as string;
+  const label = (entry.title ?? entry.degree ?? entry.name ?? entry.url ?? '') as string;
   return label.trim();
 }
 
@@ -85,7 +91,7 @@ export function exampleLeftovers(cv: CV): ExampleField[] {
     }
   }
   if (cv.summary.trim() && cv.summary === ex.summary) out.push({ step: 'summary', field: 'summary' });
-  const order = ['contact', 'experience', 'education', 'skills', 'summary'];
+  const order: StepId[] = ['contact', 'experience', 'education', 'skills', 'summary'];
   return out.sort((a, b) => order.indexOf(a.step) - order.indexOf(b.step));
 }
 
@@ -126,9 +132,11 @@ export function hasOwnContent(cv: CV): boolean {
 export function snapshotOf(cv: Pick<CV, keyof ExampleSnapshot>): ExampleSnapshot {
   return structuredClone({
     contact: cv.contact,
+    links: cv.links,
     summary: cv.summary,
     experience: cv.experience,
     education: cv.education,
+    projects: cv.projects,
     skills: cv.skills,
     languages: cv.languages,
     courses: cv.courses,

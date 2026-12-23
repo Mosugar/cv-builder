@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -33,10 +33,18 @@ export interface FakeCV {
   languages: Array<{ name: string; level: string }>;
 }
 
+/** A new CV opens with optional welcome questions; most tests skip them. */
+export async function skipWelcome(page: Page) {
+  const dialog = page.getByRole('dialog', { name: /Let’s start your CV|Commençons votre CV/ });
+  await dialog.getByRole('button', { name: /^(Skip|Passer)$/ }).click();
+  await expect(page.locator('[name="welcome-fullName"]')).toHaveCount(0);
+}
+
 export async function openEmptyEditor(page: Page) {
   await page.goto('./#/editor');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
+  await skipWelcome(page);
   await expect(page.getByRole('heading', { name: 'Contact', level: 2 })).toBeVisible();
 }
 
@@ -53,6 +61,14 @@ async function addEntry(page: Page, button: string): Promise<Locator> {
   return entry;
 }
 
+/** Adds a link of the given type ("LinkedIn", "GitHub", "Portfolio" or "Other link"). */
+export async function addLink(page: Page, kind: string, url: string, label = '') {
+  const entry = await addEntry(page, 'Add a link');
+  await entry.getByLabel('Type').selectOption({ label: kind });
+  if (label) await entry.getByLabel('Label').fill(label);
+  await entry.getByLabel('Address').fill(url);
+}
+
 async function fillDate(entry: Locator, legend: string, [month, year]: [string, string]) {
   if (month) await entry.getByLabel(`${legend}: Month`).selectOption(month);
   await entry.getByLabel(`${legend}: Year`).fill(year);
@@ -65,8 +81,9 @@ export async function fillCV(page: Page, cv: FakeCV) {
   await page.getByLabel('Email').fill(c.email);
   await page.getByLabel('Phone').fill(c.phone);
   await page.getByLabel('City and country').fill(c.location);
-  await page.getByLabel(/LinkedIn/).fill(c.linkedin);
-  if (c.website) await page.getByLabel(/Website/).fill(c.website);
+  await page.keyboard.press('Escape');
+  await addLink(page, 'LinkedIn', c.linkedin);
+  if (c.website) await addLink(page, 'Portfolio', c.website);
 
   await goToStep(page, 'Experience');
   for (const job of cv.jobs) {
@@ -74,6 +91,7 @@ export async function fillCV(page: Page, cv: FakeCV) {
     await e.getByLabel('Job title').fill(job.title);
     await e.getByLabel('Employer').fill(job.employer);
     await e.getByLabel('City').fill(job.city);
+    await page.keyboard.press('Escape');
     await fillDate(e, 'Start date', job.start);
     if (job.current) await e.getByLabel('I still work here').check();
     else if (job.end) await fillDate(e, 'End date', job.end);
@@ -86,6 +104,7 @@ export async function fillCV(page: Page, cv: FakeCV) {
     await e.getByLabel('Degree').fill(d.degree);
     await e.getByLabel('School').fill(d.school);
     await e.getByLabel('City').fill(d.city);
+    await page.keyboard.press('Escape');
     await fillDate(e, 'Start date', d.start);
     await fillDate(e, 'End date', d.end);
     if (d.description) await e.getByLabel(/Description/).fill(d.description);
@@ -106,6 +125,7 @@ export async function fillCV(page: Page, cv: FakeCV) {
   for (const lang of cv.languages) {
     const e = await addEntry(page, 'Add a language');
     await e.getByLabel('Language').fill(lang.name);
+    await page.keyboard.press('Escape');
     await e.getByLabel('Level').selectOption({ label: lang.level });
   }
 
@@ -135,6 +155,20 @@ export function pdfText(file: string): string {
 /** Text with the page layout kept: shows hyphens and separators exactly where lines end. */
 export function pdfLayoutText(file: string): string {
   return execFileSync('pdftotext', ['-layout', '-enc', 'UTF-8', file, '-'], { encoding: 'utf8' });
+}
+
+/** Every link target in the PDF, in page order, read with pdf.js. */
+export async function pdfLinks(file: string): Promise<string[]> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+  const task = pdfjs.getDocument({ data: new Uint8Array(readFileSync(file)) });
+  const doc = await task.promise;
+  const out: string[] = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const page = await doc.getPage(n);
+    for (const a of await page.getAnnotations()) if (a.subtype === 'Link' && a.url) out.push(a.url as string);
+  }
+  await task.destroy();
+  return out;
 }
 
 export function pdfInfo(file: string): { pages: number; size: string } {

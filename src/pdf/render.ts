@@ -1,14 +1,11 @@
 import { pdf } from '@react-pdf/renderer';
 import { createElement } from 'react';
-import regular from '@ibm/plex-sans/fonts/complete/woff/IBMPlexSans-Regular.woff?url';
-import italic from '@ibm/plex-sans/fonts/complete/woff/IBMPlexSans-Italic.woff?url';
-import semibold from '@ibm/plex-sans/fonts/complete/woff/IBMPlexSans-SemiBold.woff?url';
-import bold from '@ibm/plex-sans/fonts/complete/woff/IBMPlexSans-Bold.woff?url';
 import type { CV } from '../cv/types';
 import { CvDocument } from './CvDocument';
+import { FONT_FILES } from './fontFiles';
 import { registerFonts } from './fonts';
 
-registerFonts({ regular, italic, semibold, bold });
+registerFonts(FONT_FILES);
 
 /** Renders the CV to a real-text PDF in the browser. */
 export async function renderCvPdf(cv: CV): Promise<Blob> {

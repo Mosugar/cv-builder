@@ -15,6 +15,10 @@ interface Props<S extends ListSection> {
   renderFields: (entry: ListEntryMap[S], update: (patch: Partial<ListEntryMap[S]>) => void) => ReactNode;
   /** Short entries (skills, languages) stay open as a single row. */
   compact?: boolean;
+  /** Initial values for a new entry, e.g. the section of a custom entry. */
+  addInit?: () => Partial<ListEntryMap[S]>;
+  /** Label of the add button, when the default for the section does not fit. */
+  addLabel?: string;
 }
 
 /** The one component used for every repeatable section: add, edit, reorder and delete. */
@@ -25,6 +29,8 @@ export function EntryList<S extends ListSection>({
   summarize,
   renderFields,
   compact = false,
+  addInit,
+  addLabel,
 }: Props<S>) {
   const { t } = useI18n();
   const focus = useContext(FocusContext);
@@ -52,7 +58,7 @@ export function EntryList<S extends ListSection>({
     const id = newId();
     focusId.current = id;
     setOpen(id);
-    dispatch({ type: 'add', section, id });
+    dispatch({ type: 'add', section, id, init: addInit?.() as Partial<ListEntryMap[ListSection]> | undefined });
   };
 
   const remove = (event: React.MouseEvent, id: string, index: number) => {
@@ -165,7 +171,7 @@ export function EntryList<S extends ListSection>({
       )}
       <button ref={addRef} type="button" onClick={add} className="btn-outline mt-3 w-full border-dashed sm:w-auto">
         <Plus className="size-4" aria-hidden />
-        {t.list.add[section]}
+        {addLabel ?? t.list.add[section]}
       </button>
     </div>
   );

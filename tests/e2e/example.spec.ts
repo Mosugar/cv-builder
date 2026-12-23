@@ -17,10 +17,11 @@ test('"Remove example" keeps what the user wrote and can be undone', async ({ pa
   await expect(page.getByLabel('Employer')).toHaveValue('');
   await goToStep(page, 'Contact');
   await expect(page.getByLabel('Full name')).toHaveValue('Karim Benhaddou');
-  await expect(page.getByLabel(/LinkedIn/)).toHaveValue('');
+  // The example's LinkedIn link is gone with the rest of the example.
+  await expect(page.getByLabel('Address')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
-  await expect(page.getByLabel(/LinkedIn/)).toHaveValue('linkedin.com/in/example-jordan-ellis');
+  await expect(page.getByLabel('Address')).toHaveValue('linkedin.com/in/example-jordan-ellis');
   await expect(page.getByLabel('Full name')).toHaveValue('Karim Benhaddou');
   await expect(page.getByTestId('example-banner')).toBeVisible();
 });
@@ -33,8 +34,8 @@ test('the review lists leftover example content with a link to each field', asyn
   const group = page.getByRole('region', { name: /Example content still in your CV/ });
   await expect(group).toBeVisible();
   await expect(group.getByRole('button', { name: /Full name/ })).toHaveCount(0);
-  await group.getByRole('button', { name: /LinkedIn/ }).click();
-  await expect(page.getByLabel(/LinkedIn/)).toBeFocused();
+  await group.getByRole('button', { name: /Links.*Address/ }).click();
+  await expect(page.getByLabel('Address')).toBeFocused();
 
   await goToStep(page, 'Review');
   await page.getByRole('region', { name: /Example content still in your CV/ }).getByRole('button', { name: /Experience.*Employer/ }).first().click();

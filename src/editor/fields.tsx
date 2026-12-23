@@ -1,7 +1,8 @@
-import { useId, type ReactNode } from 'react';
+import { useContext, useId, type ReactNode } from 'react';
 import { MONTH_NAMES } from '../cv/format';
 import { dateError, type FieldError } from '../cv/checks';
 import type { PartialDate } from '../cv/types';
+import { CvLangContext } from './cvLang';
 import { useI18n } from '../i18n';
 
 function Message({ id, error }: { id: string; error: FieldError | null }) {
@@ -54,6 +55,7 @@ export function TextField({
   name?: string;
 }) {
   const id = useId();
+  const cvLang = useContext(CvLangContext);
   const describedBy = [hint ? `${id}-hint` : '', `${id}-err`].filter(Boolean).join(' ');
   return (
     <div className={className}>
@@ -71,6 +73,7 @@ export function TextField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         spellCheck={type === 'text'}
+        lang={type === 'text' ? cvLang : undefined}
       />
       {hint ? (
         <p id={`${id}-hint`} className="mt-1 text-[13px] text-muted">
@@ -94,6 +97,7 @@ export function TextArea({
   name,
 }: Common & { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number; name?: string }) {
   const id = useId();
+  const cvLang = useContext(CvLangContext);
   return (
     <div className={className}>
       <Label htmlFor={id} label={label} optional={optional} />
@@ -111,6 +115,8 @@ export function TextArea({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-describedby={hint ? `${id}-hint` : undefined}
+        spellCheck
+        lang={cvLang}
       />
     </div>
   );

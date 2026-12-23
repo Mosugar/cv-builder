@@ -27,7 +27,7 @@ describe('example tracking', () => {
     const left = exampleLeftovers(edited());
     const keys = left.map((f) => `${f.section ?? 'contact'}.${f.field}`);
     expect(keys).not.toContain('contact.fullName');
-    expect(keys).toContain('contact.linkedin');
+    expect(keys).toContain('links.url');
     expect(left.some((f) => f.section === 'experience' && f.field === 'employer')).toBe(true);
     expect(hasOwnContent(edited())).toBe(true);
   });
@@ -38,7 +38,8 @@ describe('example tracking', () => {
     expect(cv.example).toBeNull();
     expect(cv.contact.fullName).toBe('Karim Benhaddou');
     expect(cv.contact.email).toBe('karim@example.org');
-    expect(cv.contact.linkedin).toBe('');
+    // The untouched example link is removed with the rest.
+    expect(cv.links).toHaveLength(0);
     expect(cv.contact.phone).toBe('');
     expect(cv.summary).toBe('');
     // The edited job stays, with only the user's fields.

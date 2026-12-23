@@ -18,11 +18,28 @@ function countWords(cv: CV): number {
 }
 
 function fieldName(t: Messages, f: ExampleField): string {
-  const fields = t.fields as Record<string, string>;
+  const fields = t.fields as unknown as Record<string, string>;
   if (f.section === 'skills') return f.entryLabel || t.fields.skill;
   if (f.field === 'title') return t.fields.jobTitle;
-  if (f.field === 'name') return f.section === 'languages' ? t.fields.language : t.fields.course;
+  if (f.section === 'links') return f.field === 'label' ? t.fields.linkLabel : t.fields.url;
+  if (f.section === 'projects' && f.field === 'url') return t.fields.projectUrl;
+  if (f.field === 'name') return f.section === 'languages' ? t.fields.language : f.section === 'projects' ? t.fields.projectName : t.fields.course;
   return fields[f.field] ?? f.field;
+}
+
+function areaName(t: Messages, f: ExampleField): string {
+  switch (f.section) {
+    case 'courses':
+      return t.sections.coursesTitle;
+    case 'languages':
+      return t.sections.languagesTitle;
+    case 'links':
+      return t.sectionsInfo.linksTitle;
+    case 'projects':
+      return t.sectionsInfo.projectsTitle;
+    default:
+      return t.steps[f.step];
+  }
 }
 
 /** Leftovers grouped by entry (all skills share one row), keeping the order of the steps. */
@@ -31,8 +48,7 @@ function groupLeftovers(t: Messages, leftovers: ExampleField[]) {
   for (const f of leftovers) {
     const key = f.section === 'skills' ? 'skills' : f.entryId ?? f.step;
     if (!groups.has(key)) {
-      const area =
-        f.section === 'courses' ? t.sections.coursesTitle : f.section === 'languages' ? t.sections.languagesTitle : t.steps[f.step];
+      const area = areaName(t, f);
       const entry = f.section && f.section !== 'skills' ? f.entryLabel || t.list.untitled : '';
       groups.set(key, { title: [area, entry].filter(Boolean).join(' › '), fields: [] });
     }
@@ -43,8 +59,7 @@ function groupLeftovers(t: Messages, leftovers: ExampleField[]) {
 
 /** "Experience › Support Specialist › Employer", in the interface language. */
 function exampleFieldLabel(t: Messages, f: ExampleField): string {
-  const area =
-    f.section === 'courses' ? t.sections.coursesTitle : f.section === 'languages' ? t.sections.languagesTitle : t.steps[f.step];
+  const area = areaName(t, f);
   const entry = f.section && f.section !== 'skills' ? f.entryLabel || t.list.untitled : '';
   return [area, entry, fieldName(t, f)].filter(Boolean).join(' › ');
 }
@@ -74,7 +89,7 @@ export function ReviewStep({
   const item = (c: Check, i: number) => {
     const text = t.review.checks[c.id];
     return (
-      <li key={`${c.id}-${c.entryId ?? i}`} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
+      <li key={`${c.id}-${c.entryId ?? ""}-${c.field ?? ""}-${i}`} className="flex flex-col gap-2 py-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <p className="font-medium text-ink">
             {text.title}

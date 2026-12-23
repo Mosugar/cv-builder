@@ -1,9 +1,9 @@
 import { compareDates } from './format';
-import type { CV, DateRange, ListSection, PartialDate } from './types';
+import type { CV, DateRange, Lang, ListSection, PartialDate } from './types';
 
-export type StepId = 'contact' | 'experience' | 'education' | 'skills' | 'summary' | 'review';
+export type StepId = 'contact' | 'experience' | 'education' | 'skills' | 'summary' | 'sections' | 'design' | 'review';
 
-export const STEPS: StepId[] = ['contact', 'experience', 'education', 'skills', 'summary', 'review'];
+export const STEPS: StepId[] = ['contact', 'experience', 'education', 'skills', 'summary', 'sections', 'design', 'review'];
 
 export type FieldError = 'email' | 'year' | 'monthWithoutYear' | 'endBeforeStart' | 'url';
 
@@ -50,7 +50,13 @@ export type CheckId =
   | 'emptyDescription'
   | 'tooLong'
   | 'noSummary'
-  | 'noSkills';
+  | 'noSkills'
+  | 'mixedLanguage'
+  | 'nameCase'
+  | 'sameLevel'
+  | 'overlap'
+  | 'futureDate'
+  | 'longSpan';
 
 export interface Check {
   id: CheckId;
@@ -67,6 +73,43 @@ export interface Check {
 }
 
 export const MAX_PAGES = 2;
+
+// Short words that only one of the two languages uses a lot. "a", "on", "as" and "en" are
+// left out on purpose: they are common in both.
+const STOPWORDS: Record<Lang, Set<string>> = {
+  en: new Set('the and with for of to in at by from my our is are was were have has this that which an i we'.split(' ')),
+  fr: new Set('le la les et avec pour de des du un une dans sur au aux mon ma mes nos est sont été ce cette qui que par je nous d l'.split(' ')),
+};
+
+/**
+ * The language a text seems to be written in, from its short common words, or null when
+ * there are too few of them to tell or the text mixes both evenly.
+ */
+export function guessLanguage(text: string): Lang | null {
+  const words = text.toLowerCase().split(/[^a-zà-ÿœæ]+/);
+  const count = { en: 0, fr: 0 };
+  for (const w of words) {
+    if (STOPWORDS.en.has(w)) count.en += 1;
+    if (STOPWORDS.fr.has(w)) count.fr += 1;
+  }
+  if (count.en + count.fr < 3) return null;
+  if (count.en >= 2 * count.fr + 2) return 'en';
+  if (count.fr >= 2 * count.en + 2) return 'fr';
+  return null;
+}
+
+/** Months since year 0, or null without a year. A missing month counts as January (start) or December (end). */
+function monthIndex(date: PartialDate, end: boolean): number | null {
+  if (!/^\d{4}$/.test(date.year)) return null;
+  const month = Number(date.month) || (end ? 12 : 1);
+  return Number(date.year) * 12 + month - 1;
+}
+
+function rangeMonths(r: DateRange, now: number): [number, number] | null {
+  const start = monthIndex(r.start, false);
+  const end = r.current ? now : monthIndex(r.end, true);
+  return start === null || end === null ? null : [start, end];
+}
 
 export function runChecks(cv: CV, pageCount: number | null): Check[] {
   const checks: Check[] = [];
@@ -122,6 +165,61 @@ export function runChecks(cv: CV, pageCount: number | null): Check[] {
     if (rangeError(r)) checks.push({ ...base, id: 'endBeforeStart', severity: 'warning', field: 'end' });
     if (item.description !== null && !item.description.trim()) {
       checks.push({ ...base, id: 'emptyDescription', severity: 'warning', field: 'description' });
+    }
+  }
+
+  const lang = cv.settings.cvLanguage;
+  const now = new Date().getFullYear() * 12 + new Date().getMonth();
+
+  if (c.fullName.trim() && /\p{L}/u.test(c.fullName) && c.fullName === c.fullName.toLocaleLowerCase()) {
+    checks.push({ id: 'nameCase', step: 'contact', severity: 'warning', field: 'fullName' });
+  }
+
+  // Text in the other language: one warning per field, never an automatic change.
+  const texts: Array<Omit<Check, 'id' | 'severity'> & { text: string }> = [
+    { step: 'contact', field: 'headline', text: c.headline },
+    { step: 'summary', field: 'summary', text: cv.summary, subject: undefined },
+    ...cv.experience.map((e, i) => ({ step: 'experience' as const, section: 'experience' as const, entryId: e.id, field: 'description', subject: e.title.trim() || `#${i + 1}`, text: `${e.title} ${e.description}` })),
+    ...cv.education.map((e, i) => ({ step: 'education' as const, section: 'education' as const, entryId: e.id, field: 'description', subject: e.degree.trim() || `#${i + 1}`, text: `${e.degree} ${e.description}` })),
+    ...cv.projects.map((p, i) => ({ step: 'experience' as const, section: 'projects' as const, entryId: p.id, field: 'description', subject: p.name.trim() || `#${i + 1}`, text: `${p.role} ${p.description}` })),
+  ];
+  for (const { text, ...where } of texts) {
+    const guess = guessLanguage(text);
+    if (guess && guess !== lang) checks.push({ ...where, id: 'mixedLanguage', severity: 'warning' });
+  }
+
+  const levels = cv.languages.filter((l) => l.name.trim()).map((l) => l.level);
+  if (levels.length >= 2 && levels.every((l) => l && l === levels[0])) {
+    checks.push({ id: 'sameLevel', step: 'skills', severity: 'tip' });
+  }
+
+  const ranges = [
+    ...cv.experience.map((e) => ({ step: 'experience' as const, section: 'experience' as const, id: e.id, label: e.title.trim() || e.employer.trim(), r: e as DateRange })),
+    ...cv.education.map((e) => ({ step: 'education' as const, section: 'education' as const, id: e.id, label: e.degree.trim() || e.school.trim(), r: e as DateRange })),
+    ...cv.projects.map((p) => ({ step: 'experience' as const, section: 'projects' as const, id: p.id, label: p.name.trim(), r: p as DateRange })),
+  ];
+  for (const item of ranges) {
+    const where = { step: item.step, section: item.section, entryId: item.id, subject: item.label || undefined };
+    const start = monthIndex(item.r.start, false);
+    const end = item.r.current ? null : monthIndex(item.r.end, false);
+    // A future end date is normal for studies and projects (expected end), not for a past job.
+    if ((start !== null && start > now) || (item.section === 'experience' && end !== null && end > now)) {
+      checks.push({ ...where, id: 'futureDate', severity: 'warning', field: start !== null && start > now ? 'start' : 'end' });
+    }
+    const span = rangeMonths(item.r, now);
+    if (span && span[1] - span[0] > 45 * 12) checks.push({ ...where, id: 'longSpan', severity: 'warning', field: 'start' });
+  }
+
+  // Jobs that overlap by more than a month: fine for part-time work, so only a suggestion.
+  const jobs = cv.experience.map((e) => ({ e, span: rangeMonths(e, now) })).filter((j) => j.span);
+  for (let i = 0; i < jobs.length; i++) {
+    for (let j = i + 1; j < jobs.length; j++) {
+      const [a, b] = [jobs[i]!, jobs[j]!];
+      const overlap = Math.min(a.span![1], b.span![1]) - Math.max(a.span![0], b.span![0]);
+      if (overlap > 1) {
+        const names = [a.e, b.e].map((e) => e.title.trim() || e.employer.trim() || '?');
+        checks.push({ id: 'overlap', step: 'experience', section: 'experience', entryId: b.e.id, field: 'start', severity: 'tip', subject: names.join(' / ') });
+      }
     }
   }
 

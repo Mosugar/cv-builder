@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n';
 import { EntryList } from '../EntryList';
 import { DateField, TextArea, TextField } from '../fields';
 import type { CvDispatch } from '../useCv';
+import { PlaceField } from '../smartFields';
 import { DateRangeFields } from './DateRangeFields';
 import { StepHeader, SubHeader, Tip } from './common';
 
@@ -26,7 +27,7 @@ export function EducationStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch }
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label={t.fields.degree} value={e.degree} onChange={(degree) => update({ degree })} name="degree" className="sm:col-span-2" />
             <TextField label={t.fields.school} value={e.school} onChange={(school) => update({ school })} name="school" />
-            <TextField label={t.fields.city} value={e.city} onChange={(city) => update({ city })} name="city" />
+            <PlaceField label={t.fields.city} value={e.city} onChange={(city) => update({ city })} name="city" withCountry={false} />
             <div className="sm:col-span-2">
               <DateRangeFields value={e} onChange={update} currentLabel={t.fields.currentStudy} />
             </div>

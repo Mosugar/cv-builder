@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyCV, hasContent } from '../../src/cv/defaults';
 import { exampleCV } from '../../src/cv/example';
 import { initialState, reducer, type State } from '../../src/cv/store';
-import { STORAGE_KEY, loadCV, saveCV } from '../../src/cv/storage';
+import { LEGACY_KEY, loadCV, loadLibrary, saveCV } from '../../src/cv/storage';
 import { runChecks } from '../../src/cv/checks';
 
 const start = (): State => initialState(emptyCV());
@@ -54,19 +54,33 @@ describe('reducer', () => {
 });
 
 describe('storage', () => {
-  it('round-trips the CV through localStorage with a schema version', () => {
+  it('round-trips a CV through localStorage with a schema version', () => {
     localStorage.clear();
     const cv = exampleCV('en');
-    expect(saveCV(cv)).toBe(true);
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)!);
-    expect(raw.schemaVersion).toBe(1);
-    expect(loadCV()).toEqual(cv);
+    expect(saveCV('a', cv)).toBe(true);
+    const raw = JSON.parse(localStorage.getItem('cv-builder:cv:a')!);
+    expect(raw.schemaVersion).toBe(2);
+    expect(loadCV('a')).toEqual(cv);
+    expect(loadLibrary().cvs.map((c) => c.id)).toEqual(['a']);
   });
 
   it('returns an empty CV and keeps a backup when stored data is unreadable', () => {
-    localStorage.setItem(STORAGE_KEY, '{not json');
-    expect(hasContent(loadCV())).toBe(false);
-    expect(localStorage.getItem('cv-builder:unreadable-backup')).toBe('{not json');
+    localStorage.clear();
+    localStorage.setItem('cv-builder:cv:b', '{not json');
+    expect(hasContent(loadCV('b'))).toBe(false);
+    expect(localStorage.getItem('cv-builder:unreadable-backup:b')).toBe('{not json');
+  });
+
+  it('moves the single CV of version 1 into the library without losing it', () => {
+    localStorage.clear();
+    const v1 = { app: 'cv-builder', schemaVersion: 1, cv: { contact: { fullName: 'Ana', linkedin: 'linkedin.com/in/ana' } } };
+    localStorage.setItem(LEGACY_KEY, JSON.stringify(v1));
+    const library = loadLibrary();
+    expect(library.cvs).toHaveLength(1);
+    expect(localStorage.getItem(LEGACY_KEY)).toBeNull();
+    const cv = loadCV(library.active);
+    expect(cv.contact.fullName).toBe('Ana');
+    expect(cv.links).toEqual([{ id: 'linkedin-v1', kind: 'linkedin', label: '', url: 'linkedin.com/in/ana' }]);
   });
 });
 

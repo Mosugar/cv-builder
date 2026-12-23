@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { downloadPdf, goToStep, openEmptyEditor, pdfText } from './helpers';
+import { downloadPdf, goToStep, openEmptyEditor, pdfText, skipWelcome } from './helpers';
 
 test('landing opens the editor in one click', async ({ page }) => {
   await page.goto('./');
@@ -99,7 +99,7 @@ test('export then import restores the same CV', async ({ page }) => {
   await page.getByRole('button', { name: 'Clear my data' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Clear my data' }).click();
   await expect(page.getByLabel('Full name')).toHaveValue('');
-  expect((await page.evaluate(() => localStorage.getItem('cv-builder:data'))) ?? '').not.toContain('Jordan');
+  expect(await page.evaluate(() => Object.values(localStorage).join('\n'))).not.toContain('Jordan');
 
   await page.getByTestId('import-input').setInputFiles(json);
   await expect(page.getByLabel('Full name')).toHaveValue('Jordan Ellis');
@@ -127,10 +127,17 @@ test('no request leaves the site', async ({ page, baseURL }) => {
   await page.mouse.wheel(0, 3000);
   await page.waitForTimeout(500);
   await page.getByRole('link', { name: 'Start my CV' }).first().click();
+  await skipWelcome(page);
   await page.getByTestId('try-example').click();
   await expect(page.getByTestId('preview-pages').locator('canvas').first()).toBeVisible({ timeout: 15_000 });
+  // Place suggestions and fonts are bundled: searching and switching fonts stay local.
+  await page.getByLabel('City and country').fill('Gand, Belg');
+  await expect(page.getByRole('option').first()).toBeVisible();
+  await page.keyboard.press('Escape');
+  await goToStep(page, 'Design');
+  await page.getByRole('radio', { name: 'Merriweather' }).check();
   await downloadPdf(page, { exampleWarning: true });
-  for (const step of ['Experience', 'Education', 'Skills', 'Summary', 'Review']) await goToStep(page, step);
+  for (const step of ['Experience', 'Education', 'Skills', 'Summary', 'Sections', 'Review']) await goToStep(page, step);
   expect(foreign).toEqual([]);
 });
 
