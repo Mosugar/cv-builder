@@ -30,7 +30,7 @@ export function EntryList<S extends ListSection>({
   const focusId = useRef<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
-  const lastRemoval = useRef(0);
+  const lastRemoval = useRef(Number.NEGATIVE_INFINITY);
 
   useEffect(() => {
     if (!focusId.current) return;
