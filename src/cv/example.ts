@@ -1,22 +1,38 @@
-import { newId } from './defaults';
-import type { CV, Lang } from './types';
+import { defaultDesign, defaultLayout, newId } from './defaults';
+import { snapshotOf } from './exampleTracking';
+import type { CV, Lang, LinkEntry } from './types';
 
 /** A fictional CV used by "Try with an example". People and companies are invented. */
 export function exampleCV(lang: Lang): CV {
+  const cv = buildExample(lang);
+  return { ...cv, example: snapshotOf(cv) };
+}
+
+/** Sections the example leaves empty, and the default look. */
+const extras = () => ({
+  projects: [],
+  customSections: [],
+  custom: [],
+  layout: defaultLayout(),
+  design: defaultDesign(),
+  photo: null,
+});
+
+function buildExample(lang: Lang): CV {
   const d = (year: string, month = '') => ({ year, month });
   if (lang === 'fr') {
     return {
-      isExample: true,
-      settings: { cvLanguage: 'fr', paper: 'A4' },
+      ...extras(),
+      example: null,
+      settings: { cvLanguage: 'fr', paper: 'A4', cvLanguageChosen: false },
       contact: {
         fullName: 'Élise Garnier',
         headline: 'Cheffe de projet logistique',
         email: 'elise.garnier@example.com',
         phone: '+33 6 00 00 00 00',
         location: 'Lyon, France',
-        linkedin: 'linkedin.com/in/exemple-elise-garnier',
-        website: '',
       },
+      links: [{ id: newId(), kind: 'linkedin', label: '', url: 'linkedin.com/in/exemple-elise-garnier' }] as LinkEntry[],
       summary:
         'Cheffe de projet logistique avec six ans d’expérience dans la distribution. J’organise des flux entre entrepôts et magasins, je pilote des équipes de dix personnes et je simplifie les procédures pour réduire les délais.',
       experience: [
@@ -74,17 +90,17 @@ export function exampleCV(lang: Lang): CV {
     };
   }
   return {
-    isExample: true,
-    settings: { cvLanguage: 'en', paper: 'A4' },
+    ...extras(),
+    example: null,
+    settings: { cvLanguage: 'en', paper: 'A4', cvLanguageChosen: false },
     contact: {
       fullName: 'Jordan Ellis',
       headline: 'Customer Support Team Lead',
       email: 'jordan.ellis@example.com',
       phone: '+44 7700 900000',
       location: 'Manchester, United Kingdom',
-      linkedin: 'linkedin.com/in/example-jordan-ellis',
-      website: '',
     },
+    links: [{ id: newId(), kind: 'linkedin', label: '', url: 'linkedin.com/in/example-jordan-ellis' }] as LinkEntry[],
     summary:
       'Support team lead with seven years of experience in software companies. I build calm, well-documented support teams, keep response times low and turn customer feedback into clear reports for product teams.',
     experience: [

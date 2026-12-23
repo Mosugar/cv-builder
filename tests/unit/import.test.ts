@@ -47,7 +47,7 @@ describe('JSON import validation', () => {
     if (r.ok) {
       expect(r.cv.contact.email).toBe('');
       expect(r.cv.skills[0]!.id).toMatch(/\w+/);
-      expect(r.cv.settings).toEqual({ cvLanguage: 'en', paper: 'A4' });
+      expect(r.cv.settings).toEqual({ cvLanguage: 'en', paper: 'A4', cvLanguageChosen: false });
       expect(r.cv.experience).toEqual([]);
     }
   });

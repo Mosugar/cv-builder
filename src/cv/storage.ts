@@ -1,9 +1,26 @@
-import { SCHEMA_VERSION, emptyCV } from './defaults';
+import { SCHEMA_VERSION, defaultSettings, emptyCV, hasContent, newId } from './defaults';
 import { parseCVFile } from './schema';
-import type { CV } from './types';
+import type { CV, Lang } from './types';
 
-export const STORAGE_KEY = 'cv-builder:data';
-const BACKUP_KEY = 'cv-builder:unreadable-backup';
+/** The single CV saved by version 1. Read once, copied into the library, then removed. */
+export const LEGACY_KEY = 'cv-builder:data';
+const INDEX_KEY = 'cv-builder:index';
+const CV_PREFIX = 'cv-builder:cv:';
+const BACKUP_PREFIX = 'cv-builder:unreadable-backup';
+
+export interface CvMeta {
+  id: string;
+  /** The name the user gave; empty means "named after the person". */
+  name: string;
+  updatedAt: number;
+  /** False until the welcome questions were answered or skipped for this CV. */
+  welcomed: boolean;
+}
+
+export interface Library {
+  active: string;
+  cvs: CvMeta[];
+}
 
 function storage(): Storage | null {
   try {
@@ -13,42 +30,166 @@ function storage(): Storage | null {
   }
 }
 
-/** Reads the saved CV. Unreadable data is kept aside under a backup key instead of being lost. */
-export function loadCV(): CV {
-  const ls = storage();
-  const raw = ls?.getItem(STORAGE_KEY);
-  if (!raw) return emptyCV();
+const cvKey = (id: string) => CV_PREFIX + id;
+
+/** Keeps data that cannot be read aside instead of losing it. */
+function backup(ls: Storage, raw: string, id: string) {
   try {
-    const result = parseCVFile(JSON.parse(raw));
-    if (result.ok) return result.cv;
-  } catch {
-    // fall through to backup
-  }
-  try {
-    ls?.setItem(BACKUP_KEY, raw);
+    ls.setItem(`${BACKUP_PREFIX}:${id}`, raw);
   } catch {
     // storage full or blocked: nothing more we can do
   }
-  return emptyCV();
 }
 
-export function saveCV(cv: CV): boolean {
-  const ls = storage();
-  if (!ls) return false;
+function parseRaw(raw: string | null): CV | null {
+  if (!raw) return null;
   try {
-    ls.setItem(STORAGE_KEY, JSON.stringify({ app: 'cv-builder', schemaVersion: SCHEMA_VERSION, cv }));
+    const result = parseCVFile(JSON.parse(raw));
+    return result.ok ? result.cv : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeIndex(ls: Storage, library: Library): boolean {
+  try {
+    ls.setItem(INDEX_KEY, JSON.stringify(library));
     return true;
   } catch {
     return false;
   }
 }
 
-export function clearSavedCV(): void {
+function readIndex(ls: Storage): Library | null {
+  try {
+    const data = JSON.parse(ls.getItem(INDEX_KEY) ?? 'null') as Library | null;
+    if (!data || !Array.isArray(data.cvs)) return null;
+    const cvs = data.cvs.filter((c) => c && typeof c.id === 'string' && c.id).map((c) => ({
+      id: c.id,
+      name: typeof c.name === 'string' ? c.name : '',
+      updatedAt: Number(c.updatedAt) || 0,
+      welcomed: c.welcomed !== false,
+    }));
+    if (cvs.length === 0) return null;
+    return { active: cvs.some((c) => c.id === data.active) ? data.active : cvs[0]!.id, cvs };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Opens the library of CVs, creating it on first use. A CV saved by version 1 is moved in
+ * without losing anything: the old key is removed only once the copy is safely written.
+ */
+export function loadLibrary(): Library {
+  const ls = storage();
+  const fresh = (): Library => ({ active: newId(), cvs: [] });
+  if (!ls) return fresh();
+  const existing = readIndex(ls);
+  const legacy = ls.getItem(LEGACY_KEY);
+  if (existing && !legacy) return existing;
+
+  const library = existing ?? fresh();
+  if (legacy) {
+    const id = existing ? newId() : library.active;
+    try {
+      ls.setItem(cvKey(id), legacy);
+      library.cvs.push({ id, name: '', updatedAt: Date.now(), welcomed: true });
+      library.active = id;
+      if (writeIndex(ls, library)) ls.removeItem(LEGACY_KEY);
+    } catch {
+      // Storage full: keep using the old key until there is room.
+      return { active: id, cvs: [{ id, name: '', updatedAt: Date.now(), welcomed: true }] };
+    }
+  }
+  return library;
+}
+
+export function saveLibrary(library: Library): boolean {
+  const ls = storage();
+  return ls ? writeIndex(ls, library) : false;
+}
+
+/** Reads one CV. Unreadable data is kept aside under a backup key instead of being lost. */
+export function loadCV(id: string, lang: Lang = 'en'): CV {
+  const ls = storage();
+  const raw = ls?.getItem(cvKey(id)) ?? ls?.getItem(LEGACY_KEY) ?? null;
+  const cv = parseRaw(raw);
+  if (cv) return cv;
+  if (ls && raw) backup(ls, raw, id);
+  return emptyCV(defaultSettings(lang));
+}
+
+export function cvExists(id: string): boolean {
+  return Boolean(storage()?.getItem(cvKey(id)));
+}
+
+/** Saves one CV and stamps the library. Returns false when storage is full or blocked. */
+export function saveCV(id: string, cv: CV): boolean {
+  const ls = storage();
+  if (!ls) return false;
+  try {
+    ls.setItem(cvKey(id), JSON.stringify({ app: 'cv-builder', schemaVersion: SCHEMA_VERSION, cv }));
+  } catch {
+    return false;
+  }
+  if (ls.getItem(LEGACY_KEY)) {
+    try {
+      ls.removeItem(LEGACY_KEY);
+    } catch {
+      // ignore
+    }
+  }
+  const library = readIndex(ls) ?? { active: id, cvs: [] };
+  const meta = library.cvs.find((c) => c.id === id);
+  if (meta) meta.updatedAt = Date.now();
+  else library.cvs.push({ id, name: '', updatedAt: Date.now(), welcomed: true });
+  writeIndex(ls, library);
+  return true;
+}
+
+/** The saved JSON of one CV, kept in memory so a deletion can be undone. */
+export function readRawCV(id: string): string | null {
+  return storage()?.getItem(cvKey(id)) ?? null;
+}
+
+export function writeRawCV(id: string, raw: string): boolean {
+  try {
+    storage()?.setItem(cvKey(id), raw);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function removeSavedCV(id: string): void {
   const ls = storage();
   try {
-    ls?.removeItem(STORAGE_KEY);
-    ls?.removeItem(BACKUP_KEY);
+    ls?.removeItem(cvKey(id));
+    ls?.removeItem(`${BACKUP_PREFIX}:${id}`);
   } catch {
     // ignore
   }
+}
+
+/** Clears one CV's saved data (the "Clear my data" action applies to the open CV). */
+export function clearSavedCV(id: string): void {
+  removeSavedCV(id);
+  try {
+    storage()?.removeItem(LEGACY_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+/** True when a CV with content was saved before: the landing page then offers "Continue my CV". */
+export function hasSavedWork(): boolean {
+  const ls = storage();
+  if (!ls) return false;
+  const library = readIndex(ls);
+  const raws = [...(library?.cvs ?? []).map((c) => ls.getItem(cvKey(c.id))), ls.getItem(LEGACY_KEY)];
+  return raws.some((raw) => {
+    const cv = parseRaw(raw);
+    return cv !== null && hasContent(cv);
+  });
 }

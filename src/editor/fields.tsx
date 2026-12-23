@@ -1,7 +1,9 @@
-import { useId, type ReactNode } from 'react';
+import { useContext, useId, type ReactNode } from 'react';
 import { MONTH_NAMES } from '../cv/format';
 import { dateError, type FieldError } from '../cv/checks';
 import type { PartialDate } from '../cv/types';
+import { glyphSample, missingGlyphs } from '../cv/glyphs';
+import { CvFontContext, CvLangContext } from './cvLang';
 import { useI18n } from '../i18n';
 
 function Message({ id, error }: { id: string; error: FieldError | null }) {
@@ -9,6 +11,20 @@ function Message({ id, error }: { id: string; error: FieldError | null }) {
   return (
     <p id={id} className="mt-1 min-h-0 text-[13px] text-danger empty:hidden" role={error ? 'status' : undefined}>
       {error ? t.errors[error] : ''}
+    </p>
+  );
+}
+
+/** Says which characters the PDF cannot draw with the CV font; renders nothing otherwise. */
+export function GlyphNote({ id, value }: { id: string; value: string }) {
+  const { t } = useI18n();
+  const font = useContext(CvFontContext);
+  const missing = font ? missingGlyphs(value, font) : [];
+  if (!missing.length) return null;
+  return (
+    <p id={id} className="mt-1 text-[13px] text-danger" role="status" data-testid="glyph-note">
+      {t.glyphs.field}{' '}
+      <bdi className="font-medium">{glyphSample(missing)}</bdi>
     </p>
   );
 }
@@ -54,7 +70,8 @@ export function TextField({
   name?: string;
 }) {
   const id = useId();
-  const describedBy = [hint ? `${id}-hint` : '', `${id}-err`].filter(Boolean).join(' ');
+  const cvLang = useContext(CvLangContext);
+  const describedBy = [hint ? `${id}-hint` : '', `${id}-err`, `${id}-glyphs`].filter(Boolean).join(' ');
   return (
     <div className={className}>
       <Label htmlFor={id} label={label} optional={optional} />
@@ -71,6 +88,7 @@ export function TextField({
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         spellCheck={type === 'text'}
+        lang={type === 'text' ? cvLang : undefined}
       />
       {hint ? (
         <p id={`${id}-hint`} className="mt-1 text-[13px] text-muted">
@@ -78,6 +96,7 @@ export function TextField({
         </p>
       ) : null}
       <Message id={`${id}-err`} error={error} />
+      <GlyphNote id={`${id}-glyphs`} value={value} />
     </div>
   );
 }
@@ -94,6 +113,7 @@ export function TextArea({
   name,
 }: Common & { value: string; onChange: (v: string) => void; placeholder?: string; rows?: number; name?: string }) {
   const id = useId();
+  const cvLang = useContext(CvLangContext);
   return (
     <div className={className}>
       <Label htmlFor={id} label={label} optional={optional} />
@@ -110,8 +130,11 @@ export function TextArea({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        aria-describedby={[hint ? `${id}-hint` : '', `${id}-glyphs`].filter(Boolean).join(' ')}
+        spellCheck
+        lang={cvLang}
       />
+      <GlyphNote id={`${id}-glyphs`} value={value} />
     </div>
   );
 }
@@ -122,7 +145,9 @@ export function SelectField({
   onChange,
   options,
   className = '',
+  name,
 }: {
+  name?: string;
   label: string;
   value: string;
   onChange: (v: string) => void;
@@ -133,7 +158,7 @@ export function SelectField({
   return (
     <div className={className}>
       <Label htmlFor={id} label={label} />
-      <select id={id} className="field-input" value={value} onChange={(e) => onChange(e.target.value)}>
+      <select id={id} name={name} className="field-input" value={value} onChange={(e) => onChange(e.target.value)}>
         {options.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
@@ -148,7 +173,9 @@ export function Checkbox({
   label,
   checked,
   onChange,
+  name,
 }: {
+  name?: string;
   label: string;
   checked: boolean;
   onChange: (v: boolean) => void;
@@ -159,6 +186,7 @@ export function Checkbox({
       <input
         id={id}
         type="checkbox"
+        name={name}
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
         className="size-4 rounded border-line accent-[var(--accent)]"
@@ -178,7 +206,10 @@ export function DateField({
   disabled = false,
   extraError = null,
   children,
+  name,
 }: {
+  /** Base name of the controls: "<name>-month" and "<name>-year". */
+  name?: string;
   legend: string;
   value: PartialDate;
   onChange: (v: PartialDate) => void;
@@ -199,6 +230,7 @@ export function DateField({
           </label>
           <select
             id={`${id}-m`}
+            name={name ? `${name}-month` : undefined}
             className="field-input disabled:opacity-50"
             value={value.month}
             disabled={disabled}
@@ -218,6 +250,7 @@ export function DateField({
           </label>
           <input
             id={`${id}-y`}
+            name={name ? `${name}-year` : undefined}
             className="field-input disabled:opacity-50"
             inputMode="numeric"
             maxLength={4}

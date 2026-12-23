@@ -1,20 +1,43 @@
-import { ArrowLeft, ArrowRight, Check, Download, Eye, Loader2, PencilLine, Sparkles, X } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { STEPS, type StepId } from '../cv/checks';
-import { hasContent } from '../cv/defaults';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, Eye, Loader2, PencilLine, Redo2, Sparkles, Undo2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { STEPS, glyphChecks, type StepId } from '../cv/checks';
+import { defaultDesign, followInterfaceLanguage, hasContent, newId, sectionOrder } from '../cv/defaults';
+import { safeDesign, tighterDesigns } from '../cv/design';
+import { CV_HEADINGS } from '../cv/format';
 import { exampleCV } from '../cv/example';
+import { exampleLeftovers, hasOwnContent, removeExampleContent, type ExampleField } from '../cv/exampleTracking';
+import { FocusContext, fieldSelector, type FocusRequest } from './focus';
 import { parseCVJson, toCVFile } from '../cv/schema';
-import { clearSavedCV } from '../cv/storage';
+import {
+  clearSavedCV,
+  loadCV,
+  loadLibrary,
+  readRawCV,
+  removeSavedCV,
+  saveCV,
+  saveLibrary,
+  writeRawCV,
+  type CvMeta,
+  type Library,
+} from '../cv/storage';
 import type { CV, Lang, Paper } from '../cv/types';
 import { REPO_URL } from '../config';
 import { LangToggle, Logo, ThemeToggle } from '../components/ui/Controls';
 import { useI18n } from '../i18n';
 import type { ThemePref } from '../prefs';
-import { pdfFileName, renderCvPdf } from '../pdf/render';
+import { pdfFileName } from '../pdf/fileName';
+import { countPdfPages } from '../pdf/pageCount';
+import { loadRenderer, usePdf } from './usePdf';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { DataMenu } from './DataMenu';
-import { Preview } from './Preview';
+import { ColorPopover, type ColorPick } from './ColorPopover';
+import { LibraryDialog, type LibraryItem } from './LibraryDialog';
+import { Preview, type PickTargets } from './Preview';
 import { Toast, type ToastData } from './Toast';
+import { WelcomeDialog, type WelcomeAnswers } from './WelcomeDialog';
+import { CvFontContext, CvLangContext } from './cvLang';
+import { DesignStep } from './steps/DesignStep';
+import { SectionsStep } from './steps/SectionsStep';
 import { useCv, type SaveStatus } from './useCv';
 import { ContactStep } from './steps/ContactStep';
 import { EducationStep } from './steps/EducationStep';
@@ -35,6 +58,8 @@ function stepHasContent(cv: CV, step: StepId): boolean {
       return cv.skills.some((s) => s.name.trim());
     case 'summary':
       return cv.summary.trim().length > 0;
+    case 'sections':
+    case 'design':
     case 'review':
       return false;
   }
@@ -60,6 +85,13 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
   );
 }
 
+function stepFromHash(): StepId {
+  const name = /^#\/editor\/([a-z]+)/.exec(window.location.hash)?.[1];
+  return STEPS.find((s) => s === name) ?? 'contact';
+}
+
+const shortcut = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
+
 function downloadBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -71,19 +103,47 @@ function downloadBlob(blob: Blob, name: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
-export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme: (t: ThemePref) => void }) {
-  const { t } = useI18n();
-  const { state, dispatch, status } = useCv();
+/** What the open CV needs from the library around it. */
+interface LibraryApi {
+  meta: CvMeta | undefined;
+  items: (live: CV) => LibraryItem[];
+  open: (id: string) => void;
+  create: () => void;
+  duplicate: (id: string) => void;
+  rename: (id: string, name: string) => void;
+  remove: (id: string) => void;
+  markWelcomed: () => void;
+  /** The open CV registers a function that saves pending changes before switching. */
+  registerFlush: (flush: () => void) => void;
+}
+
+function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme: (t: ThemePref) => void; id: string; library: LibraryApi }) {
+  const { t, lang } = useI18n();
+  const { state, dispatch, status, canUndo, canRedo } = useCv(id, lang);
   const { cv } = state;
-  const [step, setStep] = useState<StepId>('contact');
+  const [step, setStep] = useState<StepId>(stepFromHash);
   const [view, setView] = useState<'edit' | 'preview'>('edit');
-  const [pageCount, setPageCount] = useState<number | null>(null);
+  const pdf = usePdf(cv);
+  const pageCount = pdf.pageCount;
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
   const [downloading, setDownloading] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const stepChanged = useRef(false);
+  const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const leftovers = useMemo(() => exampleLeftovers(cv), [cv]);
   const toastId = useRef(0);
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [colorPick, setColorPick] = useState<ColorPick | null>(null);
+  const [fitting, setFitting] = useState(false);
+  const cvRef = useRef(cv);
+  const statusRef = useRef(status);
+  useEffect(() => {
+    cvRef.current = cv;
+    statusRef.current = status;
+    // Only a pending change is saved, so opening another CV does not touch this one's date.
+    library.registerFlush(() => statusRef.current === 'saving' && saveCV(id, cvRef.current));
+  });
 
   const showToast = useCallback((data: Omit<ToastData, 'id'>) => {
     toastId.current += 1;
@@ -91,40 +151,119 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   }, []);
   const closeToast = useCallback(() => setToast(null), []);
 
-  // Offer "Undo" after each deletion.
+  // An empty CV whose language was never picked follows the interface language.
+  useEffect(() => {
+    const next = followInterfaceLanguage(cv, lang);
+    if (next) dispatch({ type: 'settings', patch: { cvLanguage: next.settings.cvLanguage }, transient: true });
+  }, [cv, lang, dispatch]);
+
+  const setCvLanguage = (value: Lang) => dispatch({ type: 'settings', patch: { cvLanguage: value, cvLanguageChosen: true } });
+
+  // Offer "Undo" after each deletion. The notice closes as soon as anything else changes,
+  // so its button can only ever undo that deletion.
   useEffect(() => {
     if (!state.lastDeleted) return;
     showToast({
-      message: t.editor.deleted,
-      action: { label: t.editor.undo, onClick: () => dispatch({ type: 'undoRemove' }) },
-      duration: 8000,
+      message: (m) => m.editor.deleted,
+      action: { label: (m) => m.editor.undo, onClick: () => dispatch({ type: 'undo' }) },
+      duration: 15000,
+      revision: state.lastDeleted.revision,
     });
   }, [state.lastDeleted, showToast, dispatch, t]);
+  const visibleToast = toast && (toast.revision === undefined || toast.revision === state.revision) ? toast : null;
+
+  // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y) undo and redo, except inside text fields,
+  // where the browser's own text undo keeps working.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      dispatch({ type: key === 'y' || e.shiftKey ? 'redo' : 'undo' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dispatch]);
 
   // Move focus to the new step's heading so keyboard and screen reader users follow along.
   useEffect(() => {
     document.querySelector('[aria-current="step"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     if (!stepChanged.current) return;
+    // A link from the review goes straight to the field; otherwise focus the step heading.
+    const target = focusRequest ? document.querySelector<HTMLElement>(fieldSelector(focusRequest)) : null;
+    if (target) {
+      target.focus();
+      target.scrollIntoView({ block: 'center' });
+      return;
+    }
     document.getElementById('step-title')?.focus({ preventScroll: true });
     document.getElementById('main')?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
-  }, [step]);
+  }, [step, focusRequest]);
 
-  const goTo = (s: StepId) => {
+  // The step lives in the address (#/editor/education), so reload and the Back button work.
+  useEffect(() => {
+    const onHash = () => {
+      stepChanged.current = true;
+      setStep(stepFromHash());
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
+  const goTo = (s: StepId, focus: FocusRequest | null = null) => {
     stepChanged.current = true;
-    setStep(s);
+    setFocusRequest(focus);
     setView('edit');
+    if (s !== stepFromHash()) window.location.hash = `#/editor/${s}`;
+    setStep(s);
   };
+  const goToField = (f: ExampleField) => goTo(f.step, { section: f.section, entryId: f.entryId, field: f.field });
   const index = STEPS.indexOf(step);
 
-  const download = async () => {
+  // Warn, never block: the user can always download anyway.
+  const download = () => {
+    if (leftovers.length === 0) return checkGlyphs();
+    setConfirm({
+      title: t.editor.confirmExampleDownloadTitle,
+      body: t.editor.confirmExampleDownloadBody(leftovers.length),
+      confirmLabel: t.editor.downloadAnyway,
+      cancelLabel: t.editor.reviewFirst,
+      onCancel: () => goTo('review'),
+      onConfirm: checkGlyphs,
+    });
+  };
+
+  const checkGlyphs = () => {
+    const missing = glyphChecks(cv).length;
+    if (missing === 0) return void startDownload();
+    setConfirm({
+      title: t.editor.confirmGlyphsTitle,
+      body: t.editor.confirmGlyphsBody(missing),
+      confirmLabel: t.editor.downloadAnyway,
+      cancelLabel: t.editor.seeInReview,
+      onCancel: () => goTo('review'),
+      onConfirm: () => void startDownload(),
+    });
+  };
+
+  const startDownload = async () => {
     setDownloading(true);
     try {
+      const { renderCvPdf } = await loadRenderer();
       const blob = await renderCvPdf(cv);
       downloadBlob(blob, pdfFileName(cv));
-      showToast({ message: t.editor.downloaded, link: { label: t.editor.starLink, href: REPO_URL }, duration: 10000 });
+      if (hasContent(cv)) {
+        showToast({ message: (m) => m.editor.downloaded, link: { label: (m) => m.editor.starLink, href: REPO_URL }, duration: 10000 });
+      } else {
+        showToast({ message: (m) => m.editor.downloadedEmpty });
+      }
     } catch {
-      showToast({ message: t.editor.downloadFailed, tone: 'error' });
+      showToast({ message: (m) => m.editor.downloadFailed, tone: 'error' });
     } finally {
       setDownloading(false);
     }
@@ -132,10 +271,11 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
 
   const loadExample = () => {
     const apply = () => {
-      dispatch({ type: 'replace', cv: exampleCV(cv.settings.cvLanguage) });
-      showToast({ message: t.example.replacedNotice });
+      // The example uses the interface language, unless the user already picked a CV language.
+      dispatch({ type: 'replace', cv: exampleCV(cv.settings.cvLanguageChosen ? cv.settings.cvLanguage : lang) });
+      showToast({ message: (m) => m.example.replacedNotice });
     };
-    if (hasContent(cv) && !cv.isExample) {
+    if (hasOwnContent(cv)) {
       setConfirm({
         title: t.editor.confirmExampleTitle,
         body: t.editor.confirmExampleBody,
@@ -148,9 +288,15 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     }
   };
 
+  // Removes only what is still example content, as one undoable step.
   const removeExample = () => {
-    dispatch({ type: 'clear' });
-    showToast({ message: t.example.removedNotice });
+    dispatch({ type: 'replace', cv: removeExampleContent(cv) });
+    showToast({
+      message: (m) => m.example.removedNotice,
+      action: { label: (m) => m.editor.undo, onClick: () => dispatch({ type: 'undo' }) },
+      duration: 15000,
+      revision: state.revision + 1,
+    });
   };
 
   const exportJson = () => {
@@ -163,14 +309,14 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     const result = parseCVJson(await file.text());
     if (fileInput.current) fileInput.current.value = '';
     if (!result.ok) {
-      showToast({ message: `${t.editor.importFailed} ${result.error}`, tone: 'error', duration: 10000 });
+      showToast({ message: (m) => `${m.editor.importFailed} ${result.error}`, tone: 'error', duration: 10000 });
       return;
     }
     const apply = () => {
       dispatch({ type: 'replace', cv: result.cv });
-      showToast({ message: t.editor.imported });
+      showToast({ message: (m) => m.editor.imported });
     };
-    if (hasContent(cv) && !cv.isExample) {
+    if (hasOwnContent(cv)) {
       setConfirm({
         title: t.editor.confirmImportTitle,
         body: t.editor.confirmImportBody,
@@ -189,12 +335,70 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
       danger: true,
       onConfirm: () => {
         dispatch({ type: 'clear' });
-        clearSavedCV();
-        showToast({ message: t.editor.cleared });
+        clearSavedCV(id);
+        showToast({ message: (m) => m.editor.cleared });
       },
     });
 
+  // Tries tighter spacing, sizes and margins until the CV fits on one page. Content is untouched.
+  const fitToOnePage = async () => {
+    if (pageCount === 1) return showToast({ message: (m) => m.design.alreadyFits });
+    setFitting(true);
+    try {
+      const { renderCvPdf } = await loadRenderer();
+      let last = cv.design;
+      let pages = pageCount ?? 0;
+      for (const design of tighterDesigns(safeDesign(cv.design))) {
+        last = design;
+        const blob = await renderCvPdf({ ...cv, design });
+        pages = countPdfPages(new Uint8Array(await blob.arrayBuffer()));
+        if (pages <= 1) break;
+      }
+      dispatch({ type: 'design', patch: last });
+      const result = pages;
+      showToast(
+        result <= 1
+          ? { message: (m) => m.design.fitted, action: { label: (m) => m.editor.undo, onClick: () => dispatch({ type: 'undo' }) }, duration: 10000 }
+          : { message: (m) => m.design.fitFailed(result), duration: 10000 },
+      );
+    } catch {
+      showToast({ message: (m) => m.editor.previewError, tone: 'error' });
+    } finally {
+      setFitting(false);
+    }
+  };
+
+  const resetDesign = () => {
+    dispatch({ type: 'design', patch: defaultDesign() });
+    showToast({ message: (m) => m.design.resetDone, action: { label: (m) => m.editor.undo, onClick: () => dispatch({ type: 'undo' }) }, duration: 10000 });
+  };
+
+  const showWelcome = library.meta?.welcomed === false && !hasContent(cv);
+  const finishWelcome = (answers: WelcomeAnswers | null) => {
+    library.markWelcomed();
+    if (!answers) return;
+    const { cvLanguage, ...contact } = answers;
+    dispatch({ type: 'settings', patch: { cvLanguage, cvLanguageChosen: true } });
+    for (const [field, value] of Object.entries(contact) as Array<[keyof typeof contact, string]>) {
+      if (value.trim()) dispatch({ type: 'contact', field, value: value.trim() });
+    }
+  };
+
+  // Section titles as they appear in the PDF, to make them clickable in the preview.
+  const pickTargets: PickTargets = useMemo(() => {
+    const h = CV_HEADINGS[cv.settings.cvLanguage];
+    const d = safeDesign(cv.design);
+    const headings = sectionOrder(cv).map((sid) =>
+      sid.startsWith('custom:') ? cv.customSections.find((x) => `custom:${x.id}` === sid)?.title.trim() || h.other : h[sid as keyof typeof h],
+    );
+    return { name: cv.contact.fullName.trim().replace(/\s+/g, ' '), headings, nameSize: d.nameSize, headingSize: d.headingSize, margin: d.margin };
+  }, [cv]);
+  const onPick = useCallback((target: ColorPick['target'], at: { x: number; y: number }) => setColorPick({ target, ...at }), []);
+  const closePick = useCallback(() => setColorPick(null), []);
+  const cvTitle = library.meta?.name || cv.contact.fullName.trim() || t.library.untitled;
+
   const stepProps = { cv, dispatch };
+  const contactProps = { ...stepProps, setCvLanguage };
 
   return (
     <div className="flex min-h-dvh flex-col bg-bg">
@@ -208,13 +412,49 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
           <a href="#/" className="rounded-md" aria-label={`${t.appName} – ${t.nav.home}`}>
             <Logo className="[&>span:last-child]:max-[420px]:hidden" />
           </a>
-          <div className="ml-1">
+          <button
+            type="button"
+            className="btn-ghost ml-1 h-9 min-w-0 max-w-[11rem] gap-1 px-2 text-sm sm:max-w-[16rem]"
+            onClick={() => setLibraryOpen(true)}
+            aria-haspopup="dialog"
+            data-testid="library-button"
+            title={t.library.title}
+          >
+            <span className="sr-only">{t.library.title}: </span>
+            <span className="truncate font-medium text-ink">{cvTitle}</span>
+            <ChevronDown className="size-3.5 shrink-0 text-muted" aria-hidden />
+          </button>
+          <div>
             <SaveIndicator status={status} />
           </div>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <div className="hidden items-center gap-2 md:flex">
               <LangToggle />
               <ThemeToggle theme={theme} setTheme={setTheme} />
+            </div>
+            <div className="flex items-center" role="group" aria-label={t.editor.history}>
+              <button
+                type="button"
+                className="btn-ghost size-9 px-0"
+                onClick={() => dispatch({ type: 'undo' })}
+                disabled={!canUndo}
+                aria-label={t.editor.undoChange}
+                title={`${t.editor.undoChange} (${shortcut}Z)`}
+                aria-keyshortcuts="Control+Z Meta+Z"
+              >
+                <Undo2 className="size-[18px]" aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="btn-ghost size-9 px-0"
+                onClick={() => dispatch({ type: 'redo' })}
+                disabled={!canRedo}
+                aria-label={t.editor.redoChange}
+                title={`${t.editor.redoChange} (${shortcut}⇧Z)`}
+                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+              >
+                <Redo2 className="size-[18px]" aria-hidden />
+              </button>
             </div>
             <DataMenu
               onExport={exportJson}
@@ -247,17 +487,24 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
         />
       </header>
 
-      {cv.isExample && (
-        <div className="border-b border-line bg-warn-soft px-3 py-2.5 sm:px-5" data-testid="example-banner">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <span className="inline-flex items-center gap-2 font-medium text-ink">
+      {leftovers.length > 0 && (
+        <div className="border-b border-line bg-warn-soft px-3 py-2 sm:px-5" data-testid="example-banner">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+            <span className="inline-flex items-center gap-2 text-ink">
               <Sparkles className="size-4 shrink-0" aria-hidden />
-              {t.editor.exampleBanner}
+              {t.editor.exampleBanner(leftovers.length)}
             </span>
-            <button type="button" className="btn-outline px-3 py-1" onClick={removeExample}>
-              <X className="size-4" aria-hidden />
-              {t.editor.removeExample}
-            </button>
+            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <button type="button" className="inline-flex items-center gap-1 font-semibold text-ink underline underline-offset-2" onClick={removeExample}>
+                <X className="size-3.5" aria-hidden />
+                {t.editor.removeExample}
+              </button>
+              {step !== 'review' && (
+                <button type="button" className="text-muted underline underline-offset-2 hover:text-ink" onClick={() => goTo('review')}>
+                  {t.editor.seeExampleList}
+                </button>
+              )}
+            </span>
           </div>
         </div>
       )}
@@ -298,10 +545,13 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
 
         {/* Form */}
         <main id="main" tabIndex={-1} className={`${view === 'preview' ? 'max-lg:hidden' : ''} px-4 pb-32 pt-4 focus:outline-none sm:px-8 lg:pb-16 lg:pt-10`}>
+          <CvLangContext.Provider value={cv.settings.cvLanguage}>
+          <CvFontContext.Provider value={cv.design.font}>
+          <FocusContext.Provider value={focusRequest}>
           <p className="eyebrow mb-2">{t.steps.stepOf(index + 1, STEPS.length)}</p>
           {step === 'contact' && (
             <>
-              <ContactStep {...stepProps} />
+              <ContactStep {...contactProps} />
               {!hasContent(cv) && (
                 <div className="mt-8 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-line p-4 text-sm text-muted">
                   <Sparkles className="size-4 text-accent-text" aria-hidden />
@@ -316,7 +566,22 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
           {step === 'education' && <EducationStep {...stepProps} />}
           {step === 'skills' && <SkillsStep {...stepProps} />}
           {step === 'summary' && <SummaryStep {...stepProps} />}
-          {step === 'review' && <ReviewStep cv={cv} pageCount={pageCount} goTo={goTo} />}
+          {step === 'sections' && <SectionsStep {...stepProps} />}
+          {step === 'design' && <DesignStep {...stepProps} onFit={() => void fitToOnePage()} fitting={fitting} onReset={resetDesign} />}
+          {step === 'review' && (
+            <ReviewStep
+              cv={cv}
+              pageCount={pageCount}
+              pageStatus={pdf.status}
+              goTo={goTo}
+              leftovers={leftovers}
+              goToField={goToField}
+              onDeleteEntry={(section, id) => dispatch({ type: 'remove', section, id })}
+            />
+          )}
+          </FocusContext.Provider>
+          </CvFontContext.Provider>
+          </CvLangContext.Provider>
 
           <div className="mt-12 flex items-center justify-between gap-3 border-t border-line pt-5">
             {index > 0 ? (
@@ -352,7 +617,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
               <select
                 className="rounded-md border border-line bg-surface px-2 py-1 text-sm text-ink"
                 value={cv.settings.cvLanguage}
-                onChange={(e) => dispatch({ type: 'settings', patch: { cvLanguage: e.target.value as Lang } })}
+                onChange={(e) => setCvLanguage(e.target.value as Lang)}
                 data-testid="cv-language"
               >
                 <option value="en">English</option>
@@ -372,14 +637,15 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
               </select>
             </label>
             <span className="ml-auto flex items-center gap-2 text-xs tabular-nums text-muted">
-              {cv.isExample && (
+              {leftovers.length > 0 && (
                 <span className="rounded bg-warn-soft px-1.5 py-0.5 font-semibold text-ink">{t.editor.exampleBadge}</span>
               )}
-              {pageCount ? t.editor.pages(pageCount) : null}
+              {pageCount ? <span data-testid="page-total">{t.editor.pages(pageCount)}</span> : null}
             </span>
           </div>
           <div className="px-4 pb-32 pt-6 sm:px-8 lg:pb-10">
-            <Preview cv={cv} onPageCount={setPageCount} />
+            <p className="mb-3 text-center text-xs text-muted max-lg:hidden">{t.editor.previewClickHint}</p>
+            <Preview blob={pdf.blob} status={pdf.status} empty={!hasContent(cv)} targets={pickTargets} onPick={onPick} />
           </div>
         </aside>
       </div>
@@ -408,7 +674,145 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
       </div>
 
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
-      <Toast toast={toast} onClose={closeToast} />
+      <Toast toast={visibleToast} onClose={closeToast} />
+      {colorPick ? (
+        <ColorPopover
+          pick={colorPick}
+          design={cv.design}
+          dispatch={dispatch}
+          onClose={closePick}
+          onOpenDesign={() => {
+            setColorPick(null);
+            goTo('design');
+          }}
+        />
+      ) : null}
+      <LibraryDialog
+        open={libraryOpen}
+        items={library.items(cv)}
+        activeId={id}
+        onClose={() => setLibraryOpen(false)}
+        onOpen={(other) => {
+          setLibraryOpen(false);
+          if (other !== id) library.open(other);
+        }}
+        onCreate={() => {
+          setLibraryOpen(false);
+          library.create();
+        }}
+        onDuplicate={library.duplicate}
+        onRename={library.rename}
+        onDelete={library.remove}
+      />
+      {showWelcome ? <WelcomeDialog onDone={finishWelcome} /> : null}
     </div>
+  );
+}
+
+/** First visit: a library with one new CV, still to be welcomed. */
+function initialLibrary(): Library {
+  const library = loadLibrary();
+  if (library.cvs.length === 0) {
+    library.cvs.push({ id: library.active, name: '', updatedAt: 0, welcomed: false });
+    saveLibrary(library);
+  }
+  return library;
+}
+
+interface Deleted {
+  meta: CvMeta;
+  raw: string | null;
+  index: number;
+  wasActive: boolean;
+}
+
+/** Several CVs: keeps the list, opens one at a time and handles create, rename, duplicate and delete. */
+export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme: (t: ThemePref) => void }) {
+  const { t, lang } = useI18n();
+  const [library, setLibrary] = useState<Library>(initialLibrary);
+  const [notice, setNotice] = useState<ToastData | null>(null);
+  const flush = useRef<() => void>(() => {});
+  const noticeId = useRef(0);
+
+  // Always start from the stored index: saving a CV updates its date there.
+  const update = (change: (lib: Library) => void) => {
+    flush.current();
+    const lib = loadLibrary();
+    change(lib);
+    saveLibrary(lib);
+    setLibrary({ ...lib, cvs: [...lib.cvs] });
+  };
+  const notify = (data: Omit<ToastData, 'id'>) => setNotice({ ...data, id: ++noticeId.current });
+
+  const titleOf = (meta: CvMeta, live?: CV) =>
+    meta.name || (live ?? loadCV(meta.id, lang)).contact.fullName.trim() || t.library.untitled;
+
+  const restore = (d: Deleted) =>
+    update((lib) => {
+      if (d.raw) writeRawCV(d.meta.id, d.raw);
+      lib.cvs.splice(Math.min(d.index, lib.cvs.length), 0, d.meta);
+      if (d.wasActive) lib.active = d.meta.id;
+      // A CV created only because the last one was deleted is dropped again if still empty.
+      lib.cvs = lib.cvs.filter((c) => c.id === d.meta.id || c.updatedAt > 0 || c.id === lib.active);
+    });
+
+  const api: LibraryApi = {
+    meta: library.cvs.find((c) => c.id === library.active),
+    items: (live) => library.cvs.map((meta) => ({ id: meta.id, title: titleOf(meta, meta.id === library.active ? live : undefined), updatedAt: meta.updatedAt })),
+    open: (cvId) => update((lib) => void (lib.active = cvId)),
+    create: () =>
+      update((lib) => {
+        const cvId = newId();
+        lib.cvs.push({ id: cvId, name: '', updatedAt: 0, welcomed: false });
+        lib.active = cvId;
+        notify({ message: (m) => m.library.created });
+      }),
+    duplicate: (cvId) =>
+      update((lib) => {
+        const source = lib.cvs.find((c) => c.id === cvId);
+        if (!source) return;
+        const copy = newId();
+        if (!saveCV(copy, loadCV(cvId, lang))) return notify({ message: (m) => m.editor.saveFailed, tone: 'error' });
+        const index = lib.cvs.findIndex((c) => c.id === cvId);
+        lib.cvs.splice(index + 1, 0, { id: copy, name: t.library.copyOf(titleOf(source)), updatedAt: Date.now(), welcomed: true });
+        notify({ message: (m) => m.library.duplicated });
+      }),
+    rename: (cvId, name) =>
+      update((lib) => {
+        const meta = lib.cvs.find((c) => c.id === cvId);
+        if (meta) meta.name = name;
+      }),
+    remove: (cvId) =>
+      update((lib) => {
+        const index = lib.cvs.findIndex((c) => c.id === cvId);
+        if (index === -1) return;
+        const meta = lib.cvs[index]!;
+        const deleted: Deleted = { meta, raw: readRawCV(cvId), index, wasActive: lib.active === cvId };
+        const title = titleOf(meta);
+        removeSavedCV(cvId);
+        lib.cvs.splice(index, 1);
+        if (lib.cvs.length === 0) lib.cvs.push({ id: newId(), name: '', updatedAt: 0, welcomed: true });
+        if (deleted.wasActive) lib.active = lib.cvs[Math.min(index, lib.cvs.length - 1)]!.id;
+        notify({
+          message: (m) => m.library.removed(title),
+          action: { label: (m) => m.editor.undo, onClick: () => restore(deleted) },
+          duration: 15000,
+        });
+      }),
+    markWelcomed: () =>
+      update((lib) => {
+        const meta = lib.cvs.find((c) => c.id === lib.active);
+        if (meta) meta.welcomed = true;
+      }),
+    registerFlush: (fn) => {
+      flush.current = fn;
+    },
+  };
+
+  return (
+    <>
+      <CvEditor key={library.active} id={library.active} theme={theme} setTheme={setTheme} library={api} />
+      <Toast toast={notice} onClose={() => setNotice(null)} />
+    </>
   );
 }

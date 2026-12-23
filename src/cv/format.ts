@@ -1,4 +1,4 @@
-import type { DateRange, Lang, LanguageLevel, PartialDate } from './types';
+import type { BuiltInSection, DateRange, Lang, LanguageLevel, PartialDate } from './types';
 
 const MONTHS: Record<Lang, string[]> = {
   en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
@@ -63,23 +63,29 @@ export function compareDates(a: PartialDate, b: PartialDate): number | null {
 
 export const CV_HEADINGS: Record<
   Lang,
-  { summary: string; experience: string; education: string; skills: string; languages: string; courses: string }
+  Record<BuiltInSection, string> & { technologies: string; other: string }
 > = {
   en: {
     summary: 'Summary',
     experience: 'Experience',
+    projects: 'Projects',
     education: 'Education',
     skills: 'Skills',
     languages: 'Languages',
     courses: 'Courses and certifications',
+    technologies: 'Technologies',
+    other: 'Other',
   },
   fr: {
     summary: 'Profil',
     experience: 'Expérience professionnelle',
+    projects: 'Projets',
     education: 'Formation',
     skills: 'Compétences',
     languages: 'Langues',
     courses: 'Cours et certifications',
+    technologies: 'Technologies',
+    other: 'Autres',
   },
 };
 

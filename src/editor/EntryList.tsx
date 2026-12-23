@@ -1,8 +1,9 @@
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { newId } from '../cv/defaults';
 import type { ListEntryMap, ListSection } from '../cv/types';
 import { useI18n } from '../i18n';
+import { FocusContext } from './focus';
 import type { CvDispatch } from './useCv';
 
 interface Props<S extends ListSection> {
@@ -14,6 +15,10 @@ interface Props<S extends ListSection> {
   renderFields: (entry: ListEntryMap[S], update: (patch: Partial<ListEntryMap[S]>) => void) => ReactNode;
   /** Short entries (skills, languages) stay open as a single row. */
   compact?: boolean;
+  /** Initial values for a new entry, e.g. the section of a custom entry. */
+  addInit?: () => Partial<ListEntryMap[S]>;
+  /** Label of the add button, when the default for the section does not fit. */
+  addLabel?: string;
 }
 
 /** The one component used for every repeatable section: add, edit, reorder and delete. */
@@ -24,12 +29,19 @@ export function EntryList<S extends ListSection>({
   summarize,
   renderFields,
   compact = false,
+  addInit,
+  addLabel,
 }: Props<S>) {
   const { t } = useI18n();
-  const [open, setOpen] = useState<string | null>(null);
+  const focus = useContext(FocusContext);
+  // Arriving from a review link opens the entry concerned.
+  const [open, setOpen] = useState<string | null>(() =>
+    focus?.section === section && focus.entryId && entries.some((e) => e.id === focus.entryId) ? focus.entryId : null,
+  );
   const focusId = useRef<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
+  const lastRemoval = useRef(Number.NEGATIVE_INFINITY);
 
   useEffect(() => {
     if (!focusId.current) return;
@@ -46,10 +58,14 @@ export function EntryList<S extends ListSection>({
     const id = newId();
     focusId.current = id;
     setOpen(id);
-    dispatch({ type: 'add', section, id });
+    dispatch({ type: 'add', section, id, init: addInit?.() as Partial<ListEntryMap[ListSection]> | undefined });
   };
 
-  const remove = (id: string, index: number) => {
+  const remove = (event: React.MouseEvent, id: string, index: number) => {
+    // After a deletion the next entry slides up under the pointer: ignore the second click of a
+    // double-click and any click right after a deletion, so one gesture removes one entry.
+    if (event.detail > 1 || event.timeStamp - lastRemoval.current < 600) return;
+    lastRemoval.current = event.timeStamp;
     dispatch({ type: 'remove', section, id });
     // Move focus somewhere sensible so keyboard users are not lost.
     const prev = entries[index - 1] ?? entries[index + 1];
@@ -101,7 +117,7 @@ export function EntryList<S extends ListSection>({
                 <button
                   type="button"
                   className={`${iconBtn} hover:!text-danger`}
-                  onClick={() => remove(entry.id, index)}
+                  onClick={(e) => remove(e, entry.id, index)}
                   aria-label={`${t.list.remove}: ${label}`}
                   title={t.list.remove}
                 >
@@ -155,7 +171,7 @@ export function EntryList<S extends ListSection>({
       )}
       <button ref={addRef} type="button" onClick={add} className="btn-outline mt-3 w-full border-dashed sm:w-auto">
         <Plus className="size-4" aria-hidden />
-        {t.list.add[section]}
+        {addLabel ?? t.list.add[section]}
       </button>
     </div>
   );

@@ -7,6 +7,9 @@ export interface ConfirmRequest {
   confirmLabel: string;
   danger?: boolean;
   onConfirm: () => void;
+  /** Optional second action shown instead of a plain "Cancel". */
+  cancelLabel?: string;
+  onCancel?: () => void;
 }
 
 /** A native modal dialog: focus is trapped and Escape closes it. */
@@ -38,15 +41,24 @@ export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest | 
             {request.body}
           </p>
           <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <button type="button" className="btn-outline" onClick={onClose} autoFocus>
-              {t.editor.cancel}
+            <button
+              type="button"
+              className="btn-outline"
+              onClick={() => {
+                onClose();
+                request.onCancel?.();
+              }}
+              autoFocus
+            >
+              {request.cancelLabel ?? t.editor.cancel}
             </button>
             <button
               type="button"
               className={request.danger ? 'btn bg-danger text-white hover:brightness-110 dark:text-black' : 'btn-primary'}
               onClick={() => {
-                request.onConfirm();
+                // Close first, so an action that opens another confirmation keeps it open.
                 onClose();
+                request.onConfirm();
               }}
             >
               {request.confirmLabel}

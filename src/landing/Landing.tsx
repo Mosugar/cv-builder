@@ -1,11 +1,12 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useState } from 'react';
 import { AUTHORS, REPO_URL } from '../config';
 import { LangToggle, Logo, ThemeToggle } from '../components/ui/Controls';
 import FadeContent from '../components/react-bits/FadeContent';
 import ShinyText from '../components/react-bits/ShinyText';
 import SplitText from '../components/react-bits/SplitText';
 import { useMediaQuery, useResolvedTheme } from '../hooks';
+import { hasSavedWork } from '../cv/storage';
 import { useI18n } from '../i18n';
 import type { ThemePref } from '../prefs';
 import { Specimen } from './Specimen';
@@ -31,6 +32,9 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
 export default function Landing({ theme, setTheme }: { theme: ThemePref; setTheme: (t: ThemePref) => void }) {
   const { t, lang } = useI18n();
   const l = t.landing;
+  // Returning visitors with a saved CV go straight back to it.
+  const [returning] = useState(hasSavedWork);
+  const cta = returning ? l.continueCta : l.cta;
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const wide = useMediaQuery('(min-width: 768px) and (pointer: fine)');
   const resolved = useResolvedTheme();
@@ -106,17 +110,17 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
                   text={l.title}
                   splitType="words"
                   effect="rise"
-                  delay={45}
-                  duration={0.9}
+                  delay={15}
+                  duration={0.4}
                   trigger="load"
                   textAlign="left"
-                  className="font-display text-[clamp(2.75rem,7.5vw,5.75rem)] leading-[0.98] tracking-[-0.01em]"
+                  className="font-display text-[clamp(2.75rem,7.5vw,5.75rem)] leading-[0.98] tracking-[-0.01em] pb-[0.14em] -mb-[0.14em]"
                 />
               )}
               <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted">{l.lead}</p>
               <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
                 <a href="#/editor" className="btn-primary px-6 py-3.5 text-base" data-testid="start">
-                  {l.cta}
+                  {cta}
                   <ArrowRight className="size-5" aria-hidden />
                 </a>
                 <span className="text-sm text-muted">{l.ctaHint}</span>
@@ -175,7 +179,7 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
         </section>
 
         {/* ATS */}
-        <section className="bg-ink text-bg" aria-labelledby="ats">
+        <section className="bg-ink text-bg dark:border-y dark:border-line dark:bg-surface dark:text-ink" aria-labelledby="ats">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
             <Reveal>
               <h2 id="ats" className="max-w-3xl font-display text-4xl leading-tight sm:text-5xl">
@@ -199,7 +203,7 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
             <h2 className="font-display text-5xl leading-none sm:text-7xl">{l.finalTitle}</h2>
             <p className="mx-auto mt-5 max-w-md text-muted">{l.finalBody}</p>
             <a href="#/editor" className="btn-primary mt-9 px-6 py-3.5 text-base">
-              {l.cta}
+              {cta}
               <ArrowRight className="size-5" aria-hidden />
             </a>
           </Reveal>
@@ -217,7 +221,11 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
             <a className="font-medium text-ink underline-offset-2 hover:underline" href={AUTHORS[1].url} target="_blank" rel="noopener noreferrer">
               {AUTHORS[1].name}
             </a>
-            . {l.footerLicense}. {l.footerPrivacy}
+            . {l.footerLicense}. {l.footerPrivacy}{' '}
+            <a className="underline-offset-2 hover:underline" href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">
+              {l.geonames}
+            </a>
+            .
           </p>
           <a href={REPO_URL} className="inline-flex items-center gap-1 font-medium text-ink underline-offset-2 hover:underline" target="_blank" rel="noopener noreferrer">
             {l.footerSource}
