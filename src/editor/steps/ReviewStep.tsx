@@ -1,7 +1,7 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, Info, Loader2, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Info, Loader2, Sparkles, Trash2 } from 'lucide-react';
 import { runChecks, type Check, type StepId } from '../../cv/checks';
 import type { ExampleField } from '../../cv/exampleTracking';
-import type { CV } from '../../cv/types';
+import type { CV, ListSection } from '../../cv/types';
 import { useI18n } from '../../i18n';
 import type { Messages } from '../../i18n/en';
 import type { PdfStatus } from '../usePdf';
@@ -37,6 +37,7 @@ export function ReviewStep({
   goTo,
   leftovers,
   goToField,
+  onDeleteEntry,
 }: {
   cv: CV;
   pageCount: number | null;
@@ -44,6 +45,7 @@ export function ReviewStep({
   goTo: (step: StepId) => void;
   leftovers: ExampleField[];
   goToField: (f: ExampleField) => void;
+  onDeleteEntry: (section: ListSection, id: string) => void;
 }) {
   const { t } = useI18n();
   const checks = runChecks(cv, pageCount);
@@ -62,12 +64,27 @@ export function ReviewStep({
           </p>
           <p className="mt-0.5 text-sm leading-relaxed text-muted">{text.why}</p>
         </div>
-        {c.step !== 'review' && (
-          <button type="button" className="btn-ghost shrink-0 self-start px-3 text-accent-text" onClick={() => goTo(c.step)}>
+        {c.id === 'emptyEntry' && c.section && c.entryId ? (
+          <button
+            type="button"
+            className="btn-ghost shrink-0 self-start px-3 text-danger"
+            onClick={() => onDeleteEntry(c.section!, c.entryId!)}
+          >
+            <Trash2 className="size-4" aria-hidden />
+            {t.review.deleteEntry}
+          </button>
+        ) : c.step !== 'review' ? (
+          <button
+            type="button"
+            className="btn-ghost shrink-0 self-start px-3 text-accent-text"
+            onClick={() =>
+              c.field ? goToField({ step: c.step, section: c.section, entryId: c.entryId, field: c.field }) : goTo(c.step)
+            }
+          >
             {t.review.goTo(t.steps[c.step])}
             <ArrowRight className="size-4" aria-hidden />
           </button>
-        )}
+        ) : null}
       </li>
     );
   };

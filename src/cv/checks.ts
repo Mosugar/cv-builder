@@ -42,6 +42,7 @@ export type CheckId =
   | 'badEmail'
   | 'noPhone'
   | 'noExperienceOrEducation'
+  | 'emptyEntry'
   | 'untitled'
   | 'missingStart'
   | 'missingEnd'
@@ -60,6 +61,8 @@ export interface Check {
   subject?: string;
   section?: ListSection;
   entryId?: string;
+  /** The field to focus when jumping to the entry. */
+  field?: string;
   pages?: number;
 }
 
@@ -79,34 +82,46 @@ export function runChecks(cv: CV, pageCount: number | null): Check[] {
   }
 
   const ranged = [
-    ...cv.experience.map((e) => ({
+    ...cv.experience.map((e, index) => ({
       section: 'experience' as const,
       step: 'experience' as const,
       id: e.id,
+      index,
       label: e.title.trim() || e.employer.trim(),
+      titleField: 'title',
       range: e,
+      text: [e.title, e.employer, e.city, e.description],
       description: e.description,
     })),
-    ...cv.education.map((e) => ({
+    ...cv.education.map((e, index) => ({
       section: 'education' as const,
       step: 'education' as const,
       id: e.id,
+      index,
       label: e.degree.trim() || e.school.trim(),
+      titleField: 'degree',
       range: e,
+      text: [e.degree, e.school, e.city, e.description],
       description: null,
     })),
   ];
 
   for (const item of ranged) {
-    const base = { step: item.step, section: item.section, entryId: item.id, subject: item.label || undefined };
-    if (!item.label) checks.push({ ...base, id: 'untitled', severity: 'warning' });
-    if (!item.range.start.year.trim()) checks.push({ ...base, id: 'missingStart', severity: 'warning' });
-    if (!item.range.current && !item.range.end.year.trim()) {
-      checks.push({ ...base, id: 'missingEnd', severity: 'warning' });
+    // Untitled entries are named by their position: "#2".
+    const base = { step: item.step, section: item.section, entryId: item.id, subject: item.label || `#${item.index + 1}` };
+    const r = item.range;
+    const empty = item.text.every((v) => !v.trim()) && !r.start.year && !r.start.month && !r.end.year && !r.end.month && !r.current;
+    if (empty) {
+      // One clear message instead of a warning per missing field.
+      checks.push({ ...base, id: 'emptyEntry', severity: 'warning' });
+      continue;
     }
-    if (rangeError(item.range)) checks.push({ ...base, id: 'endBeforeStart', severity: 'warning' });
+    if (!item.label) checks.push({ ...base, id: 'untitled', severity: 'warning', field: item.titleField });
+    if (!r.start.year.trim()) checks.push({ ...base, id: 'missingStart', severity: 'warning', field: 'start' });
+    if (!r.current && !r.end.year.trim()) checks.push({ ...base, id: 'missingEnd', severity: 'warning', field: 'end' });
+    if (rangeError(r)) checks.push({ ...base, id: 'endBeforeStart', severity: 'warning', field: 'end' });
     if (item.description !== null && !item.description.trim()) {
-      checks.push({ ...base, id: 'emptyDescription', severity: 'warning' });
+      checks.push({ ...base, id: 'emptyDescription', severity: 'warning', field: 'description' });
     }
   }
 

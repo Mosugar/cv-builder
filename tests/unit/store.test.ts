@@ -97,3 +97,21 @@ describe('review checks', () => {
     expect(runChecks(exampleCV('fr'), 1).filter((c) => c.severity === 'warning')).toEqual([]);
   });
 });
+
+describe('empty entries in the review', () => {
+  it('one empty entry gives one clear warning, not four', () => {
+    const s = reducer(start(), { type: 'add', section: 'experience', id: 'empty' });
+    const about = runChecks(s.cv, 1).filter((c) => c.entryId === 'empty');
+    expect(about.map((c) => c.id)).toEqual(['emptyEntry']);
+  });
+
+  it('names untitled entries by their position and points to the field', () => {
+    let s = reducer(start(), { type: 'add', section: 'experience', id: 'a' });
+    s = reducer(s, { type: 'update', section: 'experience', id: 'a', patch: { employer: 'Acme' } });
+    s = reducer(s, { type: 'add', section: 'experience', id: 'b' });
+    s = reducer(s, { type: 'update', section: 'experience', id: 'b', patch: { city: 'Lyon' } });
+    const untitled = runChecks(s.cv, 1).find((c) => c.id === 'untitled' && c.entryId === 'b');
+    expect(untitled?.subject).toBe('#2');
+    expect(untitled?.field).toBe('title');
+  });
+});

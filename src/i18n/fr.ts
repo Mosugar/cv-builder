@@ -211,6 +211,7 @@ export const fr: Messages = {
     warnings: 'À corriger',
     tips: 'Suggestions facultatives',
     goTo: (step) => `Aller à l’étape « ${step} »`,
+    deleteEntry: 'Supprimer cet élément',
     stats: (words, pages) => `${words} mots${pages ? ` · ${pages === 1 ? '1 page' : `${pages} pages`}` : ''}`,
     countingPages: 'Calcul du nombre de pages…',
     exampleTitle: 'Contenu d’exemple encore présent dans votre CV',
@@ -225,6 +226,10 @@ export const fr: Messages = {
       noExperienceOrEducation: {
         title: 'Aucune expérience ni formation',
         why: 'Ajoutez au moins un poste, un stage ou un diplôme pour présenter votre parcours.',
+      },
+      emptyEntry: {
+        title: 'Élément vide',
+        why: 'Cet élément ne contient rien, il n’apparaît donc pas sur votre CV. Supprimez-le ou complétez-le.',
       },
       untitled: { title: 'Un élément n’a pas de titre', why: 'Sans intitulé de poste ou de diplôme, l’élément est difficile à comprendre.' },
       missingStart: { title: 'Date de début manquante', why: 'Les ATS et les recruteurs utilisent les dates pour comprendre votre parcours.' },

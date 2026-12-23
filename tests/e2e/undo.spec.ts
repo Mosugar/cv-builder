@@ -64,3 +64,17 @@ test('a double-click on a trash icon deletes only one entry', async ({ page }) =
   await expect(titles(page)).toHaveCount(2);
   await expect(titles(page).first()).toHaveValue('Two');
 });
+
+test('the review gives one warning for an empty entry, with a way to delete it', async ({ page }) => {
+  await openEmptyEditor(page);
+  await page.getByLabel('Full name').fill('Ana Test');
+  await goToStep(page, 'Experience');
+  await page.getByRole('button', { name: 'Add a job' }).click();
+  await goToStep(page, 'Review');
+  await expect(page.getByText('Empty entry')).toHaveCount(1);
+  await expect(page.getByText('Start date missing')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Delete this entry' }).click();
+  await expect(page.getByText('Empty entry')).toHaveCount(0);
+  await goToStep(page, 'Experience');
+  await expect(page.getByText('No jobs yet.')).toBeVisible();
+});

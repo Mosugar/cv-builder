@@ -206,6 +206,7 @@ export const en = {
     warnings: 'Worth fixing',
     tips: 'Optional suggestions',
     goTo: (step: string) => `Go to ${step}`,
+    deleteEntry: 'Delete this entry',
     stats: (words: number, pages: number | null) =>
       `${words} words${pages ? ` · ${pages === 1 ? '1 page' : `${pages} pages`}` : ''}`,
     countingPages: 'Counting pages…',
@@ -221,6 +222,10 @@ export const en = {
       noExperienceOrEducation: {
         title: 'No experience or education yet',
         why: 'Add at least one job, internship or degree so the CV shows your background.',
+      },
+      emptyEntry: {
+        title: 'Empty entry',
+        why: 'This entry has nothing in it, so it does not appear on your CV. Delete it, or fill it in.',
       },
       untitled: { title: 'An entry has no title', why: 'Entries without a job title or degree are hard to understand.' },
       missingStart: { title: 'Start date missing', why: 'ATS and recruiters use dates to understand your timeline.' },

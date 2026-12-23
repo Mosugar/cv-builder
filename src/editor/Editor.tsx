@@ -416,7 +416,15 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
           {step === 'skills' && <SkillsStep {...stepProps} />}
           {step === 'summary' && <SummaryStep {...stepProps} />}
           {step === 'review' && (
-            <ReviewStep cv={cv} pageCount={pageCount} pageStatus={pdf.status} goTo={goTo} leftovers={leftovers} goToField={goToField} />
+            <ReviewStep
+              cv={cv}
+              pageCount={pageCount}
+              pageStatus={pdf.status}
+              goTo={goTo}
+              leftovers={leftovers}
+              goToField={goToField}
+              onDeleteEntry={(section, id) => dispatch({ type: 'remove', section, id })}
+            />
           )}
           </FocusContext.Provider>
 
