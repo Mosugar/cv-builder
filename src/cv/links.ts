@@ -12,8 +12,8 @@ export function webHref(value: string): string | null {
   const v = value.trim();
   if (!v || /\s/.test(v)) return null;
   const hasScheme = /^[a-z][a-z0-9+.-]*:/i.test(v);
-  // "localhost:3000" and "example.com:8080/x" look like schemes but are host:port.
-  const hostPort = /^[^/:]+\.[^/:]+:\d+/.test(v) || /^localhost:\d+/i.test(v);
+  // "example.com:8080/x" looks like a scheme but is host:port.
+  const hostPort = /^[^/:]+\.[^/:]+:\d+/.test(v);
   const candidate = hasScheme && !hostPort ? v : `https://${v.replace(/^\/+/, '')}`;
   let url: URL;
   try {
@@ -22,7 +22,8 @@ export function webHref(value: string): string | null {
     return null;
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-  if (!url.hostname.includes('.') && url.hostname !== 'localhost') return null;
+  // A CV link points to a public site: "localhost" or a bare word is not one.
+  if (!url.hostname.includes('.')) return null;
   return url.href;
 }
 
