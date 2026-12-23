@@ -207,13 +207,10 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
           <a href="#/" className="rounded-md" aria-label={`${t.appName} – ${t.nav.home}`}>
             <Logo className="[&>span:last-child]:max-[420px]:hidden" />
           </a>
-          <div className="ml-1 hidden sm:block">
+          <div className="ml-1">
             <SaveIndicator status={status} />
           </div>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-            <div className="sm:hidden">
-              <SaveIndicator status={status} />
-            </div>
             <div className="hidden items-center gap-2 md:flex">
               <LangToggle />
               <ThemeToggle theme={theme} setTheme={setTheme} />
