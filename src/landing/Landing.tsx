@@ -106,8 +106,8 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
                   text={l.title}
                   splitType="words"
                   effect="rise"
-                  delay={45}
-                  duration={0.9}
+                  delay={15}
+                  duration={0.4}
                   trigger="load"
                   textAlign="left"
                   className="font-display text-[clamp(2.75rem,7.5vw,5.75rem)] leading-[0.98] tracking-[-0.01em]"
@@ -175,7 +175,7 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
         </section>
 
         {/* ATS */}
-        <section className="bg-ink text-bg" aria-labelledby="ats">
+        <section className="bg-ink text-bg dark:border-y dark:border-line dark:bg-surface dark:text-ink" aria-labelledby="ats">
           <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
             <Reveal>
               <h2 id="ats" className="max-w-3xl font-display text-4xl leading-tight sm:text-5xl">
