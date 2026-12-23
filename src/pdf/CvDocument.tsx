@@ -30,10 +30,9 @@ const s = StyleSheet.create({
     borderBottomColor: INK,
   },
   entry: { marginBottom: 8 },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
-  title: { fontWeight: 700, flexShrink: 1, paddingRight: 12 },
-  date: { color: MUTED, flexShrink: 0, textAlign: 'right' },
+  title: { fontWeight: 700 },
   sub: { color: MUTED },
+  date: { color: MUTED },
   bullet: { flexDirection: 'row', marginTop: 1.5 },
   bulletMark: { width: 10 },
   bulletText: { flex: 1 },
@@ -61,19 +60,19 @@ interface EntryProps {
   description: string;
 }
 
-/** Keeps the title, subtitle and first bullet together so an entry never starts at the bottom of a page alone. */
+/**
+ * Title, employer/school and date each sit on their own line, in reading order, so a parser
+ * always finds the date right after the entry it belongs to. The header and first bullet are
+ * kept together so an entry never starts alone at the bottom of a page.
+ */
 function Entry({ title, sub, date, description }: EntryProps) {
   const first = toBullets(description)[0];
   return (
     <View style={s.entry}>
       <View wrap={false}>
-        {(title || date) && (
-          <View style={s.row}>
-            <Text style={s.title}>{title}</Text>
-            {date ? <Text style={s.date}>{date}</Text> : null}
-          </View>
-        )}
+        {title ? <Text style={s.title}>{title}</Text> : null}
         {sub ? <Text style={s.sub}>{sub}</Text> : null}
+        {date ? <Text style={s.date}>{date}</Text> : null}
         {first ? (
           <View style={s.bullet}>
             <Text style={s.bulletMark}>•</Text>

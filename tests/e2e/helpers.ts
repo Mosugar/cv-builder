@@ -28,7 +28,7 @@ export interface FakeCV {
   summary: string;
   jobs: Job[];
   degrees: Degree[];
-  courses: Array<{ name: string; institution: string; date: [string, string] }>;
+  courses: Array<{ name: string; institution: string; date: [string, string]; description?: string }>;
   skills: string[];
   languages: Array<{ name: string; level: string }>;
 }
@@ -76,7 +76,7 @@ export async function fillCV(page: Page, cv: FakeCV) {
     await fillDate(e, 'Start date', job.start);
     if (job.current) await e.getByLabel('I still work here').check();
     else if (job.end) await fillDate(e, 'End date', job.end);
-    await e.getByLabel('Description').fill(job.description);
+    if (job.description) await e.getByLabel('Description').fill(job.description);
   }
 
   await goToStep(page, 'Education');
@@ -94,6 +94,7 @@ export async function fillCV(page: Page, cv: FakeCV) {
     await e.getByLabel('Course or certificate').fill(course.name);
     await e.getByLabel('Institution').fill(course.institution);
     await fillDate(e, 'Date', course.date);
+    if (course.description) await e.getByLabel(/Description/).fill(course.description);
   }
 
   await goToStep(page, 'Skills');

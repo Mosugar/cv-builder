@@ -19,11 +19,9 @@ export function Specimen({ lang }: { lang: Lang }) {
       <p className="mt-[6%] border-b border-[#111] pb-0.5 text-[0.78em] font-bold">{h.summary}</p>
       <p className="mt-1.5 text-[0.62em] leading-[1.45]">{cv.summary}</p>
       <p className="mt-[6%] border-b border-[#111] pb-0.5 text-[0.78em] font-bold">{h.experience}</p>
-      <div className="mt-1.5 flex justify-between gap-2 text-[0.66em]">
-        <span className="font-bold">{job.title}</span>
-        <span className="shrink-0 text-[#444]">{formatRange(job, lang)}</span>
-      </div>
+      <p className="mt-1.5 text-[0.66em] font-bold">{job.title}</p>
       <p className="text-[0.62em] text-[#444]">{joinParts([job.employer, job.city], ', ')}</p>
+      <p className="text-[0.62em] text-[#444]">{formatRange(job, lang)}</p>
       <ul className="mt-1 space-y-0.5 text-[0.62em] leading-[1.45]">
         {toBullets(job.description).map((b) => (
           <li key={b} className="flex gap-1.5">
