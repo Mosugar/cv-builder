@@ -1,0 +1,138 @@
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { expect, type Locator, type Page } from '@playwright/test';
+
+export interface Job {
+  title: string;
+  employer: string;
+  city: string;
+  start: [string, string];
+  end?: [string, string];
+  current?: boolean;
+  description: string;
+}
+
+export interface Degree {
+  degree: string;
+  school: string;
+  city: string;
+  start: [string, string];
+  end: [string, string];
+  description?: string;
+}
+
+export interface FakeCV {
+  contact: Record<'fullName' | 'headline' | 'email' | 'phone' | 'location' | 'linkedin', string>;
+  summary: string;
+  jobs: Job[];
+  degrees: Degree[];
+  courses: Array<{ name: string; institution: string; date: [string, string] }>;
+  skills: string[];
+  languages: Array<{ name: string; level: string }>;
+}
+
+export async function openEmptyEditor(page: Page) {
+  await page.goto('./#/editor');
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Contact', level: 2 })).toBeVisible();
+}
+
+export async function goToStep(page: Page, name: string) {
+  await page.getByRole('navigation', { name: 'CV steps' }).getByRole('button', { name }).click();
+  await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
+}
+
+/** The entry that was just added receives focus, so we scope to it. */
+async function addEntry(page: Page, button: string): Promise<Locator> {
+  await page.getByRole('button', { name: button, exact: true }).click();
+  const entry = page.locator('li[data-entry]:focus-within');
+  await expect(entry).toHaveCount(1);
+  return entry;
+}
+
+async function fillDate(entry: Locator, legend: string, [month, year]: [string, string]) {
+  if (month) await entry.getByLabel(`${legend}: Month`).selectOption(month);
+  await entry.getByLabel(`${legend}: Year`).fill(year);
+}
+
+export async function fillCV(page: Page, cv: FakeCV) {
+  const c = cv.contact;
+  await page.getByLabel('Full name').fill(c.fullName);
+  await page.getByLabel(/Job title or headline/).fill(c.headline);
+  await page.getByLabel('Email').fill(c.email);
+  await page.getByLabel('Phone').fill(c.phone);
+  await page.getByLabel('City and country').fill(c.location);
+  await page.getByLabel(/LinkedIn/).fill(c.linkedin);
+
+  await goToStep(page, 'Experience');
+  for (const job of cv.jobs) {
+    const e = await addEntry(page, 'Add a job');
+    await e.getByLabel('Job title').fill(job.title);
+    await e.getByLabel('Employer').fill(job.employer);
+    await e.getByLabel('City').fill(job.city);
+    await fillDate(e, 'Start date', job.start);
+    if (job.current) await e.getByLabel('I still work here').check();
+    else if (job.end) await fillDate(e, 'End date', job.end);
+    await e.getByLabel('Description').fill(job.description);
+  }
+
+  await goToStep(page, 'Education');
+  for (const d of cv.degrees) {
+    const e = await addEntry(page, 'Add a degree');
+    await e.getByLabel('Degree').fill(d.degree);
+    await e.getByLabel('School').fill(d.school);
+    await e.getByLabel('City').fill(d.city);
+    await fillDate(e, 'Start date', d.start);
+    await fillDate(e, 'End date', d.end);
+    if (d.description) await e.getByLabel(/Description/).fill(d.description);
+  }
+  for (const course of cv.courses) {
+    const e = await addEntry(page, 'Add a course');
+    await e.getByLabel('Course or certificate').fill(course.name);
+    await e.getByLabel('Institution').fill(course.institution);
+    await fillDate(e, 'Date', course.date);
+  }
+
+  await goToStep(page, 'Skills');
+  for (const skill of cv.skills) {
+    const e = await addEntry(page, 'Add a skill');
+    await e.getByLabel('Skill').fill(skill);
+  }
+  for (const lang of cv.languages) {
+    const e = await addEntry(page, 'Add a language');
+    await e.getByLabel('Language').fill(lang.name);
+    await e.getByLabel('Level').selectOption({ label: lang.level });
+  }
+
+  await goToStep(page, 'Summary');
+  await page.getByLabel('Professional summary').fill(cv.summary);
+}
+
+/** Clicks "Download PDF" and returns the saved file path. */
+export async function downloadPdf(page: Page): Promise<string> {
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByTestId('download').click();
+  const download = await downloadPromise;
+  const dir = mkdtempSync(join(tmpdir(), 'cv-e2e-'));
+  const file = join(dir, download.suggestedFilename());
+  await download.saveAs(file);
+  return file;
+}
+
+export function pdfText(file: string): string {
+  return execFileSync('pdftotext', ['-enc', 'UTF-8', file, '-'], { encoding: 'utf8' });
+}
+
+export function pdfInfo(file: string): { pages: number; size: string } {
+  const out = execFileSync('pdfinfo', [file], { encoding: 'utf8' });
+  return {
+    pages: Number(/Pages:\s+(\d+)/.exec(out)?.[1]),
+    size: /Page size:\s+(.+)/.exec(out)?.[1] ?? '',
+  };
+}
+
+/** Collapses all whitespace (line wraps, page breaks) so content can be matched exactly. */
+export const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
