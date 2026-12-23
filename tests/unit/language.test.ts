@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyCV, followInterfaceLanguage } from '../../src/cv/defaults';
 import { exampleCV } from '../../src/cv/example';
-import { reducer } from '../../src/cv/store';
+import { initialState, reducer } from '../../src/cv/store';
 import { loadCV } from '../../src/cv/storage';
 import { parseCVFile } from '../../src/cv/schema';
 
@@ -15,7 +15,7 @@ describe('CV language', () => {
   it('an empty CV follows the interface language until the user picks one', () => {
     const cv = emptyCV();
     expect(followInterfaceLanguage(cv, 'fr')?.settings.cvLanguage).toBe('fr');
-    const chosen = reducer({ cv, past: [], future: [] } as never, {
+    const chosen = reducer(initialState(cv), {
       type: 'settings',
       patch: { cvLanguage: 'en', cvLanguageChosen: true },
     }).cv;

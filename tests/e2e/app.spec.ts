@@ -70,7 +70,7 @@ test('deleting an entry can be undone', async ({ page }) => {
   await page.getByLabel('Job title').fill('Boulanger');
   await page.getByRole('button', { name: 'Delete: Boulanger' }).click();
   await expect(page.getByText('No jobs yet.')).toBeVisible();
-  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await expect(page.getByRole('button', { name: /Boulanger/ }).first()).toBeVisible();
 });
 

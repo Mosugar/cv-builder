@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, Download, Eye, Loader2, PencilLine, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Download, Eye, Loader2, PencilLine, Redo2, Sparkles, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STEPS, type StepId } from '../cv/checks';
 import { followInterfaceLanguage, hasContent } from '../cv/defaults';
@@ -60,6 +60,8 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
   );
 }
 
+const shortcut = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
+
 function downloadBlob(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -73,7 +75,7 @@ function downloadBlob(blob: Blob, name: string) {
 
 export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme: (t: ThemePref) => void }) {
   const { t, lang } = useI18n();
-  const { state, dispatch, status } = useCv(lang);
+  const { state, dispatch, status, canUndo, canRedo } = useCv(lang);
   const { cv } = state;
   const [step, setStep] = useState<StepId>('contact');
   const [view, setView] = useState<'edit' | 'preview'>('edit');
@@ -94,20 +96,40 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   // An empty CV whose language was never picked follows the interface language.
   useEffect(() => {
     const next = followInterfaceLanguage(cv, lang);
-    if (next) dispatch({ type: 'settings', patch: { cvLanguage: next.settings.cvLanguage } });
+    if (next) dispatch({ type: 'settings', patch: { cvLanguage: next.settings.cvLanguage }, transient: true });
   }, [cv, lang, dispatch]);
 
   const setCvLanguage = (value: Lang) => dispatch({ type: 'settings', patch: { cvLanguage: value, cvLanguageChosen: true } });
 
-  // Offer "Undo" after each deletion.
+  // Offer "Undo" after each deletion. The notice closes as soon as anything else changes,
+  // so its button can only ever undo that deletion.
   useEffect(() => {
     if (!state.lastDeleted) return;
     showToast({
       message: t.editor.deleted,
-      action: { label: t.editor.undo, onClick: () => dispatch({ type: 'undoRemove' }) },
-      duration: 8000,
+      action: { label: t.editor.undo, onClick: () => dispatch({ type: 'undo' }) },
+      duration: 15000,
+      revision: state.lastDeleted.revision,
     });
   }, [state.lastDeleted, showToast, dispatch, t]);
+  const visibleToast = toast && (toast.revision === undefined || toast.revision === state.revision) ? toast : null;
+
+  // Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y) undo and redo, except inside text fields,
+  // where the browser's own text undo keeps working.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      dispatch({ type: key === 'y' || e.shiftKey ? 'redo' : 'undo' });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dispatch]);
 
   // Move focus to the new step's heading so keyboard and screen reader users follow along.
   useEffect(() => {
@@ -225,6 +247,30 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
             <div className="hidden items-center gap-2 md:flex">
               <LangToggle />
               <ThemeToggle theme={theme} setTheme={setTheme} />
+            </div>
+            <div className="flex items-center" role="group" aria-label={t.editor.history}>
+              <button
+                type="button"
+                className="btn-ghost size-9 px-0"
+                onClick={() => dispatch({ type: 'undo' })}
+                disabled={!canUndo}
+                aria-label={t.editor.undoChange}
+                title={`${t.editor.undoChange} (${shortcut}Z)`}
+                aria-keyshortcuts="Control+Z Meta+Z"
+              >
+                <Undo2 className="size-[18px]" aria-hidden />
+              </button>
+              <button
+                type="button"
+                className="btn-ghost size-9 px-0"
+                onClick={() => dispatch({ type: 'redo' })}
+                disabled={!canRedo}
+                aria-label={t.editor.redoChange}
+                title={`${t.editor.redoChange} (${shortcut}⇧Z)`}
+                aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y"
+              >
+                <Redo2 className="size-[18px]" aria-hidden />
+              </button>
             </div>
             <DataMenu
               onExport={exportJson}
@@ -418,7 +464,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
       </div>
 
       <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} />
-      <Toast toast={toast} onClose={closeToast} />
+      <Toast toast={visibleToast} onClose={closeToast} />
     </div>
   );
 }

@@ -30,6 +30,7 @@ export function EntryList<S extends ListSection>({
   const focusId = useRef<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
+  const lastRemoval = useRef(0);
 
   useEffect(() => {
     if (!focusId.current) return;
@@ -49,7 +50,11 @@ export function EntryList<S extends ListSection>({
     dispatch({ type: 'add', section, id });
   };
 
-  const remove = (id: string, index: number) => {
+  const remove = (event: React.MouseEvent, id: string, index: number) => {
+    // After a deletion the next entry slides up under the pointer: ignore the second click of a
+    // double-click and any click right after a deletion, so one gesture removes one entry.
+    if (event.detail > 1 || event.timeStamp - lastRemoval.current < 600) return;
+    lastRemoval.current = event.timeStamp;
     dispatch({ type: 'remove', section, id });
     // Move focus somewhere sensible so keyboard users are not lost.
     const prev = entries[index - 1] ?? entries[index + 1];
@@ -101,7 +106,7 @@ export function EntryList<S extends ListSection>({
                 <button
                   type="button"
                   className={`${iconBtn} hover:!text-danger`}
-                  onClick={() => remove(entry.id, index)}
+                  onClick={(e) => remove(e, entry.id, index)}
                   aria-label={`${t.list.remove}: ${label}`}
                   title={t.list.remove}
                 >

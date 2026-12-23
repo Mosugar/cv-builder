@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { emptyCV, hasContent } from '../../src/cv/defaults';
 import { exampleCV } from '../../src/cv/example';
-import { reducer, type State } from '../../src/cv/store';
+import { initialState, reducer, type State } from '../../src/cv/store';
 import { STORAGE_KEY, loadCV, saveCV } from '../../src/cv/storage';
 import { runChecks } from '../../src/cv/checks';
 
-const start = (): State => ({ cv: emptyCV(), lastDeleted: null });
+const start = (): State => initialState(emptyCV());
 
 describe('reducer', () => {
   it('updates contact fields and settings', () => {
@@ -29,7 +29,7 @@ describe('reducer', () => {
     expect(s.cv.skills.map((x) => x.id)).toEqual(['a', 'b']);
     expect(s.lastDeleted?.index).toBe(1);
 
-    s = reducer(s, { type: 'undoRemove' });
+    s = reducer(s, { type: 'undo' });
     expect(s.cv.skills.map((x) => x.id)).toEqual(['a', 'c', 'b']);
     expect(s.lastDeleted).toBeNull();
     expect(s.cv.skills[2]!.name).toBe('SQL');
