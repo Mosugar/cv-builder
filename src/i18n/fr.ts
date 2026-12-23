@@ -212,6 +212,7 @@ export const fr: Messages = {
     tips: 'Suggestions facultatives',
     goTo: (step) => `Aller à l’étape « ${step} »`,
     stats: (words, pages) => `${words} mots${pages ? ` · ${pages === 1 ? '1 page' : `${pages} pages`}` : ''}`,
+    countingPages: 'Calcul du nombre de pages…',
     exampleTitle: 'Contenu d’exemple encore présent dans votre CV',
     exampleWhy: 'Ces champs contiennent encore l’exemple fictif. Remplacez-les ou supprimez-les avant d’envoyer votre CV.',
     noScore:

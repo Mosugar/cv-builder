@@ -1,9 +1,10 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, Info, Sparkles } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, Info, Loader2, Sparkles } from 'lucide-react';
 import { runChecks, type Check, type StepId } from '../../cv/checks';
 import type { ExampleField } from '../../cv/exampleTracking';
 import type { CV } from '../../cv/types';
 import { useI18n } from '../../i18n';
 import type { Messages } from '../../i18n/en';
+import type { PdfStatus } from '../usePdf';
 import { StepHeader } from './common';
 
 function countWords(cv: CV): number {
@@ -32,12 +33,14 @@ function exampleFieldLabel(t: Messages, f: ExampleField): string {
 export function ReviewStep({
   cv,
   pageCount,
+  pageStatus,
   goTo,
   leftovers,
   goToField,
 }: {
   cv: CV;
   pageCount: number | null;
+  pageStatus: PdfStatus;
   goTo: (step: StepId) => void;
   leftovers: ExampleField[];
   goToField: (f: ExampleField) => void;
@@ -72,7 +75,16 @@ export function ReviewStep({
   return (
     <section aria-labelledby="step-title">
       <StepHeader id="step-title" title={t.steps.review} intro={t.sections.reviewIntro} />
-      <p className="mb-6 text-sm tabular-nums text-muted">{t.review.stats(countWords(cv), pageCount)}</p>
+      <p className="mb-6 flex items-center gap-1.5 text-sm tabular-nums text-muted" data-testid="page-count" aria-live="polite">
+        {t.review.stats(countWords(cv), pageCount)}
+        {pageCount === null && pageStatus === 'pending' && (
+          <>
+            <span aria-hidden>·</span>
+            <Loader2 className="size-3.5 motion-safe:animate-spin" aria-hidden />
+            {t.review.countingPages}
+          </>
+        )}
+      </p>
 
       {leftovers.length > 0 && (
         <section aria-labelledby="example-left" className="mb-8 rounded-lg border border-line bg-warn-soft/60 p-4">

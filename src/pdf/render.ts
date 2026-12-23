@@ -16,12 +16,3 @@ export async function renderCvPdf(cv: CV): Promise<Blob> {
   const element = createElement(CvDocument, { cv }) as unknown as Parameters<typeof pdf>[0];
   return pdf(element).toBlob();
 }
-
-export function pdfFileName(cv: CV): string {
-  const base = cv.contact.fullName
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-zA-Z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return `${base ? `CV-${base}` : 'CV'}.pdf`;
-}

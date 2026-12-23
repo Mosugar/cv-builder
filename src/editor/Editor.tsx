@@ -12,7 +12,8 @@ import { REPO_URL } from '../config';
 import { LangToggle, Logo, ThemeToggle } from '../components/ui/Controls';
 import { useI18n } from '../i18n';
 import type { ThemePref } from '../prefs';
-import { pdfFileName, renderCvPdf } from '../pdf/render';
+import { pdfFileName } from '../pdf/fileName';
+import { loadRenderer, usePdf } from './usePdf';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { DataMenu } from './DataMenu';
 import { Preview } from './Preview';
@@ -81,7 +82,8 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   const { cv } = state;
   const [step, setStep] = useState<StepId>('contact');
   const [view, setView] = useState<'edit' | 'preview'>('edit');
-  const [pageCount, setPageCount] = useState<number | null>(null);
+  const pdf = usePdf(cv);
+  const pageCount = pdf.pageCount;
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
   const [downloading, setDownloading] = useState(false);
@@ -176,6 +178,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   const startDownload = async () => {
     setDownloading(true);
     try {
+      const { renderCvPdf } = await loadRenderer();
       const blob = await renderCvPdf(cv);
       downloadBlob(blob, pdfFileName(cv));
       showToast({ message: t.editor.downloaded, link: { label: t.editor.starLink, href: REPO_URL }, duration: 10000 });
@@ -413,7 +416,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
           {step === 'skills' && <SkillsStep {...stepProps} />}
           {step === 'summary' && <SummaryStep {...stepProps} />}
           {step === 'review' && (
-            <ReviewStep cv={cv} pageCount={pageCount} goTo={goTo} leftovers={leftovers} goToField={goToField} />
+            <ReviewStep cv={cv} pageCount={pageCount} pageStatus={pdf.status} goTo={goTo} leftovers={leftovers} goToField={goToField} />
           )}
           </FocusContext.Provider>
 
@@ -478,7 +481,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
             </span>
           </div>
           <div className="px-4 pb-32 pt-6 sm:px-8 lg:pb-10">
-            <Preview cv={cv} onPageCount={setPageCount} />
+            <Preview blob={pdf.blob} status={pdf.status} empty={!hasContent(cv)} />
           </div>
         </aside>
       </div>

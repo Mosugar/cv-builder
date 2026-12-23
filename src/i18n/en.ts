@@ -208,6 +208,7 @@ export const en = {
     goTo: (step: string) => `Go to ${step}`,
     stats: (words: number, pages: number | null) =>
       `${words} words${pages ? ` · ${pages === 1 ? '1 page' : `${pages} pages`}` : ''}`,
+    countingPages: 'Counting pages…',
     exampleTitle: 'Example content still in your CV',
     exampleWhy: 'These fields still hold the fictional example. Replace or delete them before you send your CV.',
     noScore:
