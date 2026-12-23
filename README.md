@@ -1,5 +1,7 @@
 # CV Builder
 
+[![CI](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A free, open source CV builder that runs entirely in your browser. Write your CV in six short steps, watch the real PDF update as you type, and download a single-column PDF made of real, selectable text.
 
 No account, no payment, no watermark, no limits. There is no server: your data stays in your browser.
