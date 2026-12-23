@@ -1,25 +1,29 @@
 import { Document, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import { CV_HEADINGS, formatDate, formatLanguage, formatRange, joinParts, toBullets } from '../cv/format';
 import type { CV } from '../cv/types';
+import { PAGE_MARGIN_X, contentWidth, fitSize, packLines, tidy } from './metrics';
 
 export const PDF_FONT = 'CVSans';
 
 const INK = '#111111';
+const CONTACT_SIZE = 9.5;
+const BODY_SIZE = 10;
 const MUTED = '#444444';
 
 const s = StyleSheet.create({
   page: {
     fontFamily: PDF_FONT,
-    fontSize: 10,
+    fontSize: BODY_SIZE,
     lineHeight: 1.38,
     color: INK,
     paddingTop: 40,
     paddingBottom: 44,
-    paddingHorizontal: 48,
+    paddingHorizontal: PAGE_MARGIN_X,
   },
   name: { fontSize: 20, fontWeight: 700, lineHeight: 1.2 },
   headline: { fontSize: 11.5, marginTop: 2 },
-  contact: { fontSize: 9.5, color: MUTED, marginTop: 5 },
+  contact: { fontSize: CONTACT_SIZE, color: MUTED },
+  contactBlock: { marginTop: 5 },
   section: { marginTop: 14 },
   heading: {
     fontSize: 11.5,
@@ -46,7 +50,7 @@ function Bullets({ text, skipFirst = false }: { text: string; skipFirst?: boolea
       {lines.map((line, i) => (
         <View key={i} style={s.bullet} wrap={false}>
           <Text style={s.bulletMark}>•</Text>
-          <Text style={s.bulletText}>{line}</Text>
+          <Text style={s.bulletText}>{tidy(line)}</Text>
         </View>
       ))}
     </>
@@ -70,18 +74,31 @@ function Entry({ title, sub, date, description }: EntryProps) {
   return (
     <View style={s.entry}>
       <View wrap={false}>
-        {title ? <Text style={s.title}>{title}</Text> : null}
-        {sub ? <Text style={s.sub}>{sub}</Text> : null}
+        {title ? <Text style={s.title}>{tidy(title)}</Text> : null}
+        {sub ? <Text style={s.sub}>{tidy(sub)}</Text> : null}
         {date ? <Text style={s.date}>{date}</Text> : null}
         {first ? (
           <View style={s.bullet}>
             <Text style={s.bulletMark}>•</Text>
-            <Text style={s.bulletText}>{first}</Text>
+            <Text style={s.bulletText}>{tidy(first)}</Text>
           </View>
         ) : null}
       </View>
       <Bullets text={description} skipFirst />
     </View>
+  );
+}
+
+/** Lines packed ahead of time so a separator never dangles at a line break. */
+function PackedLines({ lines, size }: { lines: string[]; size: number }) {
+  return (
+    <>
+      {lines.map((line, i) => (
+        <Text key={i} style={{ fontSize: size }}>
+          {line}
+        </Text>
+      ))}
+    </>
   );
 }
 
@@ -102,12 +119,14 @@ export function CvDocument({ cv }: { cv: CV }) {
   const lang = cv.settings.cvLanguage;
   const h = CV_HEADINGS[lang];
   const c = cv.contact;
-  const contactLine = joinParts([c.email, c.phone, c.location, c.linkedin, c.website], '  |  ');
+  const width = contentWidth(cv.settings.paper);
+  const contactItems = [c.email, c.phone, c.location, c.linkedin, c.website].map(tidy).filter(Boolean);
+  const contactLines = packLines(contactItems, ' | ', width, CONTACT_SIZE);
 
   const experience = cv.experience.filter((e) => filled(e.title, e.employer, e.city, e.description, e.start.year));
   const education = cv.education.filter((e) => filled(e.degree, e.school, e.city, e.description, e.start.year));
-  const skills = cv.skills.map((x) => x.name.trim()).filter(Boolean);
-  const languages = cv.languages.filter((l) => l.name.trim()).map((l) => formatLanguage(l.name, l.level, lang));
+  const skills = cv.skills.map((x) => tidy(x.name)).filter(Boolean);
+  const languages = cv.languages.filter((l) => l.name.trim()).map((l) => formatLanguage(tidy(l.name), l.level, lang));
   const courses = cv.courses.filter((x) => filled(x.name, x.institution, x.description));
 
   return (
@@ -118,13 +137,30 @@ export function CvDocument({ cv }: { cv: CV }) {
       language={lang === 'fr' ? 'fr-FR' : 'en'}
     >
       <Page size={cv.settings.paper} style={s.page}>
-        {c.fullName.trim() ? <Text style={s.name}>{c.fullName.trim()}</Text> : null}
-        {c.headline.trim() ? <Text style={s.headline}>{c.headline.trim()}</Text> : null}
-        {contactLine ? <Text style={s.contact}>{contactLine}</Text> : null}
+        {c.fullName.trim() ? <Text style={s.name}>{tidy(c.fullName)}</Text> : null}
+        {c.headline.trim() ? <Text style={s.headline}>{tidy(c.headline)}</Text> : null}
+        {contactLines.length > 0 && (
+          <View style={s.contactBlock}>
+            {contactLines.map((line, i) => (
+              // A single item too long for the line (a long URL) is shrunk to fit instead of being cut.
+              <Text key={i} style={[s.contact, { fontSize: fitSize(line, width, CONTACT_SIZE) }]}>
+                {line}
+              </Text>
+            ))}
+          </View>
+        )}
 
         {cv.summary.trim() ? (
           <Section title={h.summary}>
-            <Text style={s.paragraph}>{cv.summary.trim()}</Text>
+            {cv.summary
+              .split(/\r?\n/)
+              .map(tidy)
+              .filter(Boolean)
+              .map((para, i) => (
+                <Text key={i} style={s.paragraph}>
+                  {para}
+                </Text>
+              ))}
           </Section>
         ) : null}
 
@@ -158,13 +194,13 @@ export function CvDocument({ cv }: { cv: CV }) {
 
         {skills.length > 0 && (
           <Section title={h.skills}>
-            <Text style={s.paragraph}>{skills.join('  ·  ')}</Text>
+            <PackedLines lines={packLines(skills, ' · ', width, BODY_SIZE)} size={BODY_SIZE} />
           </Section>
         )}
 
         {languages.length > 0 && (
           <Section title={h.languages}>
-            <Text style={s.paragraph}>{languages.join('  ·  ')}</Text>
+            <PackedLines lines={packLines(languages, ' · ', width, BODY_SIZE)} size={BODY_SIZE} />
           </Section>
         )}
 

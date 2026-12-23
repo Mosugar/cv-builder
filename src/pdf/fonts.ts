@@ -1,5 +1,6 @@
 import { Font } from '@react-pdf/renderer';
 import { PDF_FONT } from './CvDocument';
+import { contentWidth, splitOversizedWord } from './metrics';
 
 export interface FontSources {
   regular: string;
@@ -23,6 +24,8 @@ export function registerFonts(src: FontSources): void {
       { src: src.bold, fontWeight: 700 },
     ],
   });
-  // Never split words with hyphens: parsers would read "manage-ment" as two words.
-  Font.registerHyphenationCallback((word) => [word]);
+  // Never hyphenate: parsers would read "manage-ment" as two words. Only words wider than a
+  // whole line are split, at URL punctuation where possible, and without a hyphen.
+  const narrowest = Math.min(contentWidth('A4'), contentWidth('LETTER'));
+  Font.registerHyphenationCallback((word) => splitOversizedWord(word, narrowest) ?? [word]);
 }

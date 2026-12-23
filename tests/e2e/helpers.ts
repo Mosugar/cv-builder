@@ -24,7 +24,7 @@ export interface Degree {
 }
 
 export interface FakeCV {
-  contact: Record<'fullName' | 'headline' | 'email' | 'phone' | 'location' | 'linkedin', string>;
+  contact: Record<'fullName' | 'headline' | 'email' | 'phone' | 'location' | 'linkedin', string> & { website?: string };
   summary: string;
   jobs: Job[];
   degrees: Degree[];
@@ -66,6 +66,7 @@ export async function fillCV(page: Page, cv: FakeCV) {
   await page.getByLabel('Phone').fill(c.phone);
   await page.getByLabel('City and country').fill(c.location);
   await page.getByLabel(/LinkedIn/).fill(c.linkedin);
+  if (c.website) await page.getByLabel(/Website/).fill(c.website);
 
   await goToStep(page, 'Experience');
   for (const job of cv.jobs) {
@@ -125,6 +126,11 @@ export async function downloadPdf(page: Page): Promise<string> {
 
 export function pdfText(file: string): string {
   return execFileSync('pdftotext', ['-enc', 'UTF-8', file, '-'], { encoding: 'utf8' });
+}
+
+/** Text with the page layout kept: shows hyphens and separators exactly where lines end. */
+export function pdfLayoutText(file: string): string {
+  return execFileSync('pdftotext', ['-layout', '-enc', 'UTF-8', file, '-'], { encoding: 'utf8' });
 }
 
 export function pdfInfo(file: string): { pages: number; size: string } {
