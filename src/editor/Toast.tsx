@@ -1,0 +1,59 @@
+import { X } from 'lucide-react';
+import { useEffect } from 'react';
+import { useI18n } from '../i18n';
+
+export interface ToastData {
+  id: number;
+  message: string;
+  tone?: 'info' | 'error';
+  action?: { label: string; onClick: () => void };
+  link?: { label: string; href: string };
+  duration?: number;
+}
+
+export function Toast({ toast, onClose }: { toast: ToastData | null; onClose: () => void }) {
+  const { t } = useI18n();
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = window.setTimeout(onClose, toast.duration ?? 6000);
+    return () => window.clearTimeout(timer);
+  }, [toast, onClose]);
+
+  return (
+    <div
+      aria-live="polite"
+      className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4 lg:bottom-6"
+    >
+      {toast && (
+        <div
+          key={toast.id}
+          role={toast.tone === 'error' ? 'alert' : 'status'}
+          className="pointer-events-auto flex max-w-lg items-center gap-3 rounded-lg bg-ink py-2.5 pl-4 pr-2 text-sm text-bg shadow-xl motion-safe:animate-[toast-in_160ms_ease-out]"
+        >
+          <span className={toast.tone === 'error' ? 'font-medium' : ''}>{toast.message}</span>
+          {toast.link && (
+            <a href={toast.link.href} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap font-semibold underline underline-offset-2">
+              {toast.link.label}
+            </a>
+          )}
+          {toast.action && (
+            <button
+              type="button"
+              className="whitespace-nowrap rounded px-2 py-1 font-semibold underline underline-offset-2 hover:bg-bg/10"
+              onClick={() => {
+                toast.action!.onClick();
+                onClose();
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
+          <button type="button" onClick={onClose} className="rounded p-1 opacity-70 hover:opacity-100" aria-label={t.editor.close}>
+            <X className="size-4" aria-hidden />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,40 @@
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { loadCV, saveCV } from '../cv/storage';
+import { reducer, type Action, type State } from '../cv/store';
+
+export type SaveStatus = 'saved' | 'saving' | 'error';
+
+const SAVE_DELAY = 400;
+
+/** The CV state, restored from localStorage on start and saved automatically after each change. */
+export function useCv() {
+  const [state, rawDispatch] = useReducer(reducer, undefined, (): State => ({ cv: loadCV(), lastDeleted: null }));
+  const [status, setStatus] = useState<SaveStatus>('saved');
+  const first = useRef(true);
+
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setStatus('saving');
+    const timer = window.setTimeout(() => setStatus(saveCV(state.cv) ? 'saved' : 'error'), SAVE_DELAY);
+    return () => window.clearTimeout(timer);
+  }, [state.cv]);
+
+  // Save immediately if the tab is closed during the debounce window.
+  const latest = useRef(state.cv);
+  useEffect(() => {
+    latest.current = state.cv;
+  }, [state.cv]);
+  useEffect(() => {
+    const flush = () => saveCV(latest.current);
+    window.addEventListener('pagehide', flush);
+    return () => window.removeEventListener('pagehide', flush);
+  }, []);
+
+  const dispatch = useCallback((action: Action) => rawDispatch(action), []);
+  return { state, dispatch, status };
+}
+
+export type CvDispatch = (action: Action) => void;
