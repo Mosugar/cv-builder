@@ -21,13 +21,13 @@ export function ColorChooser({ target, design, dispatch, compact = false }: { ta
   return (
     <fieldset className="min-w-0" data-testid={`colors-${target}`}>
       <legend className={`${compact ? 'sr-only' : 'mb-2 text-sm font-semibold text-ink'}`}>{name}</legend>
-      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`${name}: ${t.design.colours}`}>
+      <div className="flex flex-wrap gap-1" role="radiogroup" aria-label={`${name}: ${t.design.colours}`}>
         {PRESETS.map((p) => {
           const selected = p.color.toLowerCase() === color.toLowerCase();
           return (
             <label
               key={p.id}
-              className="relative flex size-8 cursor-pointer items-center justify-center rounded-full border border-line has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)]"
+              className="relative flex size-7 cursor-pointer items-center justify-center rounded-full border border-line has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--accent)]"
               style={{ background: p.color }}
               title={t.design.presets[p.id]}
             >
