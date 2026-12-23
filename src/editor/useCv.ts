@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { loadCV, saveCV } from '../cv/storage';
 import { initialState, reducer, type Action } from '../cv/store';
-import type { Lang } from '../cv/types';
+import type { CV, Lang } from '../cv/types';
 
 export type SaveStatus = 'saved' | 'saving' | 'error';
 
@@ -10,18 +10,17 @@ const SAVE_DELAY = 400;
 /** The CV state, restored from localStorage on start and saved automatically after each change. */
 export function useCv(lang: Lang) {
   const [state, rawDispatch] = useReducer(reducer, undefined, () => initialState(loadCV(lang)));
-  const [status, setStatus] = useState<SaveStatus>('saved');
-  const first = useRef(true);
+  // "Saving" is derived from the last saved version rather than set on every change: an extra
+  // state update per keystroke made React restore stale input values during fast typing.
+  const [saved, setSaved] = useState<{ cv: CV; ok: boolean }>(() => ({ cv: state.cv, ok: true }));
+  const status: SaveStatus = saved.cv !== state.cv ? 'saving' : saved.ok ? 'saved' : 'error';
 
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    setStatus('saving');
-    const timer = window.setTimeout(() => setStatus(saveCV(state.cv) ? 'saved' : 'error'), SAVE_DELAY);
+    if (saved.cv === state.cv) return;
+    const cv = state.cv;
+    const timer = window.setTimeout(() => setSaved({ cv, ok: saveCV(cv) }), SAVE_DELAY);
     return () => window.clearTimeout(timer);
-  }, [state.cv]);
+  }, [state.cv, saved.cv]);
 
   // Save immediately if the tab is closed during the debounce window.
   const latest = useRef(state.cv);
