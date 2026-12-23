@@ -26,6 +26,7 @@ import { LangToggle, Logo, ThemeToggle } from '../components/ui/Controls';
 import { useI18n } from '../i18n';
 import type { ThemePref } from '../prefs';
 import { pdfFileName } from '../pdf/fileName';
+import { countPdfPages } from '../pdf/pageCount';
 import { loadRenderer, usePdf } from './usePdf';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { DataMenu } from './DataMenu';
@@ -332,7 +333,6 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
     setFitting(true);
     try {
       const { renderCvPdf } = await loadRenderer();
-      const { countPdfPages } = await import('../pdf/pageCount');
       let last = cv.design;
       let pages = pageCount ?? 0;
       for (const design of tighterDesigns(safeDesign(cv.design))) {
@@ -625,7 +625,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
               {leftovers.length > 0 && (
                 <span className="rounded bg-warn-soft px-1.5 py-0.5 font-semibold text-ink">{t.editor.exampleBadge}</span>
               )}
-              {pageCount ? t.editor.pages(pageCount) : null}
+              {pageCount ? <span data-testid="page-total">{t.editor.pages(pageCount)}</span> : null}
             </span>
           </div>
           <div className="px-4 pb-32 pt-6 sm:px-8 lg:pb-10">

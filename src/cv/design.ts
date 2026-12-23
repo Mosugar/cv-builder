@@ -26,13 +26,13 @@ export const FONTS: Array<{ id: FontId; name: string; serif: boolean }> = [
 /** Eight colours for the name, titles and lines. All pass 4.5:1 on white. */
 export const PRESETS: Array<{ id: string; color: string }> = [
   { id: 'black', color: BLACK },
-  { id: 'navy', color: '#1F3A5F' },
-  { id: 'blue', color: '#1D4ED8' },
-  { id: 'steel', color: '#2B5C8A' },
-  { id: 'green', color: '#2F6B4F' },
-  { id: 'burgundy', color: '#8B1E3F' },
-  { id: 'plum', color: '#5B3A8C' },
-  { id: 'brown', color: '#8A4B1F' },
+  { id: 'navy', color: '#1f3a5f' },
+  { id: 'blue', color: '#1d4ed8' },
+  { id: 'steel', color: '#2b5c8a' },
+  { id: 'green', color: '#2f6b4f' },
+  { id: 'burgundy', color: '#8b1e3f' },
+  { id: 'plum', color: '#5b3a8c' },
+  { id: 'brown', color: '#8a4b1f' },
 ];
 
 export const MIN_CONTRAST = 4.5;

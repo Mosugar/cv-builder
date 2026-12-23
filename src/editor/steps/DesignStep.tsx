@@ -85,12 +85,18 @@ export function DesignStep({
         {SLIDERS.map((field) => {
           const limit = LIMITS[field];
           return (
-            <label key={field} className="block text-sm font-medium text-ink">
-              <span className="flex items-baseline justify-between gap-2">
-                {t.design[field]}
-                <output className="font-normal tabular-nums text-muted">{format(field, d[field], lang)}</output>
-              </span>
+            <div key={field}>
+              {/* Explicit ids: an <output> inside the label would take the label for itself. */}
+              <div className="flex items-baseline justify-between gap-2 text-sm">
+                <label htmlFor={`design-${field}`} className="font-medium text-ink">
+                  {t.design[field]}
+                </label>
+                <output htmlFor={`design-${field}`} className="tabular-nums text-muted">
+                  {format(field, d[field], lang)}
+                </output>
+              </div>
               <input
+                id={`design-${field}`}
                 type="range"
                 name={field}
                 min={limit.min}
@@ -101,7 +107,7 @@ export function DesignStep({
                 aria-valuetext={format(field, d[field], lang)}
                 className="mt-2 block w-full accent-[var(--accent)]"
               />
-            </label>
+            </div>
           );
         })}
       </div>
