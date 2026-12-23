@@ -72,6 +72,7 @@ export const fr: Messages = {
     download: 'Télécharger le PDF',
     downloading: 'Préparation du PDF…',
     downloaded: 'Votre PDF a été téléchargé.',
+    downloadedEmpty: 'Votre CV est vide : le PDF est une page blanche. Indiquez au moins votre nom.',
     downloadFailed: 'Le PDF n’a pas pu être créé. Veuillez réessayer.',
     starPrompt: 'L’outil vous a été utile ? Une étoile sur GitHub aide d’autres personnes à le trouver.',
     starLink: 'Mettre une étoile sur GitHub',

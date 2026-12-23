@@ -63,6 +63,11 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
   );
 }
 
+function stepFromHash(): StepId {
+  const name = /^#\/editor\/([a-z]+)/.exec(window.location.hash)?.[1];
+  return STEPS.find((s) => s === name) ?? 'contact';
+}
+
 const shortcut = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 
 function downloadBlob(blob: Blob, name: string) {
@@ -80,7 +85,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   const { t, lang } = useI18n();
   const { state, dispatch, status, canUndo, canRedo } = useCv(lang);
   const { cv } = state;
-  const [step, setStep] = useState<StepId>('contact');
+  const [step, setStep] = useState<StepId>(stepFromHash);
   const [view, setView] = useState<'edit' | 'preview'>('edit');
   const pdf = usePdf(cv);
   const pageCount = pdf.pageCount;
@@ -112,8 +117,8 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   useEffect(() => {
     if (!state.lastDeleted) return;
     showToast({
-      message: t.editor.deleted,
-      action: { label: t.editor.undo, onClick: () => dispatch({ type: 'undo' }) },
+      message: (m) => m.editor.deleted,
+      action: { label: (m) => m.editor.undo, onClick: () => dispatch({ type: 'undo' }) },
       duration: 15000,
       revision: state.lastDeleted.revision,
     });
@@ -153,11 +158,22 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     window.scrollTo({ top: 0 });
   }, [step, focusRequest]);
 
+  // The step lives in the address (#/editor/education), so reload and the Back button work.
+  useEffect(() => {
+    const onHash = () => {
+      stepChanged.current = true;
+      setStep(stepFromHash());
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   const goTo = (s: StepId, focus: FocusRequest | null = null) => {
     stepChanged.current = true;
     setFocusRequest(focus);
-    setStep(s);
     setView('edit');
+    if (s !== stepFromHash()) window.location.hash = `#/editor/${s}`;
+    setStep(s);
   };
   const goToField = (f: ExampleField) => goTo(f.step, { section: f.section, entryId: f.entryId, field: f.field });
   const index = STEPS.indexOf(step);
@@ -181,9 +197,13 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
       const { renderCvPdf } = await loadRenderer();
       const blob = await renderCvPdf(cv);
       downloadBlob(blob, pdfFileName(cv));
-      showToast({ message: t.editor.downloaded, link: { label: t.editor.starLink, href: REPO_URL }, duration: 10000 });
+      if (hasContent(cv)) {
+        showToast({ message: (m) => m.editor.downloaded, link: { label: (m) => m.editor.starLink, href: REPO_URL }, duration: 10000 });
+      } else {
+        showToast({ message: (m) => m.editor.downloadedEmpty });
+      }
     } catch {
-      showToast({ message: t.editor.downloadFailed, tone: 'error' });
+      showToast({ message: (m) => m.editor.downloadFailed, tone: 'error' });
     } finally {
       setDownloading(false);
     }
@@ -193,7 +213,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     const apply = () => {
       // The example uses the interface language, unless the user already picked a CV language.
       dispatch({ type: 'replace', cv: exampleCV(cv.settings.cvLanguageChosen ? cv.settings.cvLanguage : lang) });
-      showToast({ message: t.example.replacedNotice });
+      showToast({ message: (m) => m.example.replacedNotice });
     };
     if (hasOwnContent(cv)) {
       setConfirm({
@@ -212,8 +232,8 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   const removeExample = () => {
     dispatch({ type: 'replace', cv: removeExampleContent(cv) });
     showToast({
-      message: t.example.removedNotice,
-      action: { label: t.editor.undo, onClick: () => dispatch({ type: 'undo' }) },
+      message: (m) => m.example.removedNotice,
+      action: { label: (m) => m.editor.undo, onClick: () => dispatch({ type: 'undo' }) },
       duration: 15000,
       revision: state.revision + 1,
     });
@@ -229,12 +249,12 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     const result = parseCVJson(await file.text());
     if (fileInput.current) fileInput.current.value = '';
     if (!result.ok) {
-      showToast({ message: `${t.editor.importFailed} ${result.error}`, tone: 'error', duration: 10000 });
+      showToast({ message: (m) => `${m.editor.importFailed} ${result.error}`, tone: 'error', duration: 10000 });
       return;
     }
     const apply = () => {
       dispatch({ type: 'replace', cv: result.cv });
-      showToast({ message: t.editor.imported });
+      showToast({ message: (m) => m.editor.imported });
     };
     if (hasOwnContent(cv)) {
       setConfirm({
@@ -256,7 +276,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
       onConfirm: () => {
         dispatch({ type: 'clear' });
         clearSavedCV();
-        showToast({ message: t.editor.cleared });
+        showToast({ message: (m) => m.editor.cleared });
       },
     });
 

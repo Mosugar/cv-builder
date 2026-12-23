@@ -27,6 +27,20 @@ export function DataMenu({ onExport, onImport, onExample, onClear, extra }: Prop
       if (e.key === 'Escape') {
         setOpen(false);
         button.current?.focus();
+        return;
+      }
+      // Arrow keys, Home and End move between the menu's buttons.
+      const items = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-item]') ?? []);
+      const current = items.indexOf(document.activeElement as HTMLElement);
+      const moves: Record<string, number> = {
+        ArrowDown: (current + 1) % items.length,
+        ArrowUp: (current - 1 + items.length) % items.length,
+        Home: 0,
+        End: items.length - 1,
+      };
+      if (e.key in moves && items.length) {
+        e.preventDefault();
+        items[moves[e.key]!]?.focus();
       }
     };
     document.addEventListener('pointerdown', onDown);
@@ -62,6 +76,8 @@ export function DataMenu({ onExport, onImport, onExample, onClear, extra }: Prop
       {open && (
         <div
           id={id}
+          role="group"
+          aria-label={t.editor.menu}
           className="absolute right-0 top-11 z-40 w-72 rounded-lg border border-line bg-surface p-1.5 shadow-xl"
         >
           <button type="button" data-item className={item} onClick={run(onExample)}>

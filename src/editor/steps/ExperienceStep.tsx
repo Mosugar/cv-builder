@@ -8,7 +8,9 @@ import { DateRangeFields } from './DateRangeFields';
 import { StepHeader, Tip } from './common';
 
 export function ExperienceStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
+  // Cards show dates as they will appear on the CV.
+  const cvLang = cv.settings.cvLanguage;
   return (
     <section aria-labelledby="step-title">
       <StepHeader id="step-title" title={t.steps.experience} intro={t.sections.experienceIntro} />
@@ -18,7 +20,7 @@ export function ExperienceStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch 
         dispatch={dispatch}
         summarize={(e) => ({
           title: joinParts([e.title, e.employer], ' · '),
-          meta: joinParts([e.city, formatRange(e, lang)], ' · '),
+          meta: joinParts([e.city, formatRange(e, cvLang)], ' · '),
         })}
         renderFields={(e, update) => (
           <div className="grid gap-4 sm:grid-cols-2">

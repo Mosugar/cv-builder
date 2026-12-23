@@ -17,9 +17,10 @@ test('data survives a reload and shows a Saved status', async ({ page }) => {
   await expect(page.getByTestId('save-status')).toContainText('Saved');
 
   await page.reload();
-  await expect(page.getByLabel('Full name')).toHaveValue('Zoé Persistante');
-  await goToStep(page, 'Skills');
+  // The reload keeps the current step.
   await expect(page.getByLabel('Skill', { exact: true })).toHaveValue('Comptabilité');
+  await goToStep(page, 'Contact');
+  await expect(page.getByLabel('Full name')).toHaveValue('Zoé Persistante');
 });
 
 test('the example never overwrites real data without confirmation', async ({ page }) => {

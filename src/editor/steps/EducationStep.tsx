@@ -8,7 +8,9 @@ import { DateRangeFields } from './DateRangeFields';
 import { StepHeader, SubHeader, Tip } from './common';
 
 export function EducationStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch }) {
-  const { t, lang } = useI18n();
+  const { t } = useI18n();
+  // Cards show dates as they will appear on the CV.
+  const cvLang = cv.settings.cvLanguage;
   return (
     <section aria-labelledby="step-title">
       <StepHeader id="step-title" title={t.steps.education} intro={t.sections.educationIntro} />
@@ -18,7 +20,7 @@ export function EducationStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch }
         dispatch={dispatch}
         summarize={(e) => ({
           title: joinParts([e.degree, e.school], ' · '),
-          meta: joinParts([e.city, formatRange(e, lang)], ' · '),
+          meta: joinParts([e.city, formatRange(e, cvLang)], ' · '),
         })}
         renderFields={(e, update) => (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -47,7 +49,7 @@ export function EducationStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch }
         section="courses"
         entries={cv.courses}
         dispatch={dispatch}
-        summarize={(x) => ({ title: x.name, meta: joinParts([x.institution, formatDate(x.date, lang)], ' · ') })}
+        summarize={(x) => ({ title: x.name, meta: joinParts([x.institution, formatDate(x.date, cvLang)], ' · ') })}
         renderFields={(x, update) => (
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField label={t.fields.course} value={x.name} onChange={(name) => update({ name })} name="course" className="sm:col-span-2" />

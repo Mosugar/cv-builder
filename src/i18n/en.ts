@@ -70,6 +70,7 @@ export const en = {
     download: 'Download PDF',
     downloading: 'Preparing PDF…',
     downloaded: 'Your PDF has been downloaded.',
+    downloadedEmpty: 'Your CV is empty, so the PDF is a blank page. Fill in at least your name first.',
     downloadFailed: 'The PDF could not be created. Please try again.',
     starPrompt: 'Found it useful? A star on GitHub helps others find it.',
     starLink: 'Star on GitHub',
