@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test('the headline is fully readable well under a second after it appears', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./en');
   await page.locator('h1').waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(750);
@@ -14,7 +14,7 @@ test('the headline is fully readable well under a second after it appears', asyn
 });
 
 test('the CV sketch shows a full page, not a mostly empty sheet', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./en');
   const sheet = page.getByTestId('specimen');
   for (const heading of ['Summary', 'Experience', 'Education', 'Skills', 'Languages']) {
     await expect(sheet.getByText(heading, { exact: true })).toBeVisible();
@@ -25,7 +25,7 @@ test.describe('dark mode', () => {
   test.use({ colorScheme: 'dark' });
 
   test('the "ATS-friendly" band stays dark instead of a bright block', async ({ page }) => {
-    await page.goto('./');
+    await page.goto('./en');
     const rgb = await page
       .locator('section[aria-labelledby="ats"]')
       .evaluate((el) => getComputedStyle(el).backgroundColor.match(/\d+/g)!.slice(0, 3).map(Number));

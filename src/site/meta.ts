@@ -1,0 +1,139 @@
+import { AUTHORS, REPO_URL, SITE_URL } from '../config';
+import type { Lang } from '../cv/types';
+import { MESSAGES } from '../i18n';
+import { guideById } from './guides';
+import { LANGS, homePath, type Route } from './routes';
+
+export interface PageMeta {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** Path of the canonical address, without the domain. */
+  path: string;
+  /** Translations of this page, including itself; empty when it has none. */
+  alternates: Array<{ hreflang: string; path: string }>;
+  noindex: boolean;
+  ogImage: string;
+  jsonLd: object | null;
+}
+
+const OG_LOCALE: Record<Lang, string> = { fr: 'fr_FR', en: 'en_US' };
+
+/** Structured data for the app itself: free, with no ratings or reviews. */
+function webApplication(lang: Lang) {
+  const t = MESSAGES[lang].site;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: 'CV Builder',
+    url: SITE_URL + homePath(lang),
+    description: t.description,
+    inLanguage: lang,
+    applicationCategory: 'BusinessApplication',
+    operatingSystem: 'Any',
+    browserRequirements: 'Requires JavaScript',
+    isAccessibleForFree: true,
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+    author: AUTHORS.map((a) => ({ '@type': 'Person', name: a.name, url: a.url })),
+    license: 'https://opensource.org/licenses/MIT',
+    codeRepository: REPO_URL,
+  };
+}
+
+const homeAlternates = [...LANGS.map((l) => ({ hreflang: l, path: homePath(l) })), { hreflang: 'x-default', path: '/' }];
+
+export function pageMeta(route: Route): PageMeta {
+  switch (route.kind) {
+    case 'chooser': {
+      const en = MESSAGES.en.site;
+      return {
+        lang: 'en',
+        title: 'CV Builder – free CV builder · créateur de CV gratuit',
+        description: `${en.description} ${MESSAGES.fr.site.description}`,
+        path: '/',
+        alternates: homeAlternates,
+        noindex: false,
+        ogImage: '/og-en.png',
+        jsonLd: null,
+      };
+    }
+    case 'landing': {
+      const t = MESSAGES[route.lang].site;
+      return {
+        lang: route.lang,
+        title: t.title,
+        description: t.description,
+        path: route.path,
+        alternates: homeAlternates,
+        noindex: false,
+        ogImage: `/og-${route.lang}.png`,
+        jsonLd: webApplication(route.lang),
+      };
+    }
+    case 'editor': {
+      const t = MESSAGES[route.lang].site;
+      return {
+        lang: route.lang,
+        title: t.editorTitle,
+        description: t.editorDescription,
+        path: route.path,
+        alternates: [],
+        noindex: true,
+        ogImage: `/og-${route.lang}.png`,
+        jsonLd: null,
+      };
+    }
+    case 'guide': {
+      const g = guideById(route.guide)!;
+      const other = guideById(g.translation);
+      return {
+        lang: g.lang,
+        title: g.title,
+        description: g.description,
+        path: g.path,
+        alternates: other ? [g, other].map((x) => ({ hreflang: x.lang, path: x.path })) : [],
+        noindex: g.draft,
+        ogImage: `/og-${g.lang}.png`,
+        jsonLd: null,
+      };
+    }
+    case 'notFound':
+      return {
+        lang: 'fr',
+        title: 'Page introuvable · Page not found – CV Builder',
+        description: `${MESSAGES.fr.site.notFoundBody} ${MESSAGES.en.site.notFoundBody}`,
+        path: '/404',
+        alternates: [],
+        noindex: true,
+        ogImage: '/og-fr.png',
+        jsonLd: null,
+      };
+  }
+}
+
+const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** The <head> tags of a page, as HTML. */
+export function headTags(m: PageMeta): string {
+  const url = (path: string) => SITE_URL + path;
+  const tags = [
+    `<title>${escape(m.title)}</title>`,
+    `<meta name="description" content="${escape(m.description)}" />`,
+    m.noindex ? '<meta name="robots" content="noindex" />' : '',
+    // A missing page has no address of its own to point to.
+    m.path === '/404' ? '' : `<link rel="canonical" href="${url(m.path)}" />`,
+    ...m.alternates.map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${url(a.path)}" />`),
+    '<meta property="og:type" content="website" />',
+    '<meta property="og:site_name" content="CV Builder" />',
+    `<meta property="og:title" content="${escape(m.title)}" />`,
+    `<meta property="og:description" content="${escape(m.description)}" />`,
+    m.path === '/404' ? '' : `<meta property="og:url" content="${url(m.path)}" />`,
+    `<meta property="og:image" content="${url(m.ogImage)}" />`,
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    `<meta property="og:locale" content="${OG_LOCALE[m.lang]}" />`,
+    '<meta name="twitter:card" content="summary_large_image" />',
+    m.jsonLd ? `<script type="application/ld+json">${JSON.stringify(m.jsonLd).replace(/</g, '\\u003c')}</script>` : '',
+  ];
+  return tags.filter(Boolean).join('\n    ');
+}

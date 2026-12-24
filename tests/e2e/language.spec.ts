@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { downloadPdf, flat, pdfText, skipWelcome } from './helpers';
 
-async function freshEditor(page: Page) {
-  await page.goto('./#/editor');
+async function freshEditor(page: Page, lang: 'en' | 'fr' = 'en') {
+  await page.goto(`./${lang}/editor`);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await skipWelcome(page);
@@ -13,7 +13,7 @@ test.describe('French interface', () => {
   test.use({ locale: 'fr-FR' });
 
   test('a new CV is in French: headings, dates, "Present" and levels', async ({ page }) => {
-    await freshEditor(page);
+    await freshEditor(page, 'fr');
     await page.getByLabel('Nom complet').fill('Inès Test');
     await page.getByRole('navigation').getByRole('button', { name: 'Expérience', exact: true }).click();
     await page.getByRole('button', { name: 'Ajouter un poste' }).click();
@@ -32,7 +32,7 @@ test.describe('French interface', () => {
   });
 
   test('the example is the French example', async ({ page }) => {
-    await freshEditor(page);
+    await freshEditor(page, 'fr');
     await page.getByTestId('try-example').click();
     await expect(page.getByLabel('Nom complet')).toHaveValue('Élise Garnier');
     const t = flat(pdfText(await downloadPdf(page, { exampleWarning: true })));
@@ -40,6 +40,32 @@ test.describe('French interface', () => {
     expect(t).toContain('Aujourd’hui');
     expect(t).toContain('Langue maternelle');
   });
+});
+
+test.describe('a French browser', () => {
+  test.use({ locale: 'fr-FR' });
+
+  test('"/" suggests French without choosing for the visitor, and old editor links open the French editor', async ({ page }) => {
+    await page.goto('./');
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.locator('[data-suggested]')).toHaveAttribute('data-lang', 'fr');
+    await expect(page.getByText('Suggéré pour votre navigateur')).toBeVisible();
+    await expect(page.getByText('Suggested for your browser')).toBeHidden();
+    await page.goto('about:blank');
+    await page.goto('./#/editor/skills');
+    await expect(page).toHaveURL(/\/fr\/editor#skills$/);
+    await expect(page.getByRole('heading', { name: 'Compétences', level: 2 })).toBeVisible();
+  });
+});
+
+test('switching the interface language changes the address, never an existing CV', async ({ page }) => {
+  await freshEditor(page);
+  await page.getByLabel('Full name').fill('Address Person');
+  await page.getByRole('button', { name: 'FR' }).first().click();
+  await expect(page).toHaveURL(/\/fr\/editor$/);
+  await expect(page).toHaveTitle('Éditeur – CV Builder');
+  await page.reload();
+  await expect(page.getByLabel('Nom complet')).toHaveValue('Address Person');
 });
 
 test('switching the interface language never changes an existing CV', async ({ page }) => {
@@ -75,7 +101,7 @@ test.describe('mobile', () => {
   test.use({ viewport: { width: 390, height: 844 }, locale: 'fr-FR' });
 
   test('the CV language is visible on the first step, without opening Preview', async ({ page }) => {
-    await freshEditor(page);
+    await freshEditor(page, 'fr');
     await expect(page.getByRole('radiogroup', { name: 'Langue du CV' })).toBeVisible();
     await expect(page.getByRole('radio', { name: 'Français' })).toBeChecked();
   });

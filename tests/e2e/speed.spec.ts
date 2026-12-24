@@ -17,9 +17,9 @@ async function delayPdfEngine(page: Page, ms: number) {
 
 test('the form is usable before the PDF engine has loaded', async ({ page }) => {
   await delayPdfEngine(page, 5000);
-  await page.goto('./');
+  await page.goto('./en');
   const start = Date.now();
-  await page.goto('./#/editor');
+  await page.goto('./en/editor');
   await skipWelcome(page);
   await page.locator('input[name=fullName]').fill('Fast Form', { timeout: 2500 });
   expect(Date.now() - start).toBeLessThan(2500);
@@ -30,7 +30,7 @@ test.describe('mobile', () => {
 
   test('the review shows the page count without opening Preview, with a loading state first', async ({ page }) => {
     await delayPdfEngine(page, 2500);
-    await page.goto('./#/editor');
+    await page.goto('./en/editor');
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await skipWelcome(page);

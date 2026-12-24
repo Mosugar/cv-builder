@@ -3,10 +3,11 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Free, open source CV builder. Write your CV step by step and download a single-column PDF made of real text. No account, everything stays in your browser." />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <title>CV Builder – free, private, ATS-friendly CVs</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- page:head -->
+    <title>CV Builder</title>
+    <!-- /page:head -->
     <script>
       // Apply the saved colour theme before the first paint to avoid a flash.
       (function () {
@@ -14,7 +15,6 @@
           var p = JSON.parse(localStorage.getItem('cv-builder:prefs') || '{}');
           var t = p.theme === 'light' || p.theme === 'dark' ? p.theme : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
           document.documentElement.dataset.theme = t;
-          if (p.lang === 'fr' || p.lang === 'en') document.documentElement.lang = p.lang;
         } catch (e) {}
       })();
     </script>

@@ -21,7 +21,7 @@ test('notices follow a change of interface language', async ({ page }) => {
 test('the current step is kept in the address: reload and Back work', async ({ page }) => {
   await openEmptyEditor(page);
   await goToStep(page, 'Education');
-  await expect(page).toHaveURL(/#\/editor\/education$/);
+  await expect(page).toHaveURL(/\/en\/editor#education$/);
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Education', level: 2 })).toBeVisible();
   await goToStep(page, 'Skills');

@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { Suspense, lazy, useState } from 'react';
+import { Suspense, lazy, useSyncExternalStore } from 'react';
 import { AUTHORS, REPO_URL } from '../config';
 import { LangToggle, Logo, ThemeToggle } from '../components/ui/Controls';
 import FadeContent from '../components/react-bits/FadeContent';
@@ -9,6 +9,8 @@ import { useMediaQuery, useResolvedTheme } from '../hooks';
 import { hasSavedWork } from '../cv/storage';
 import { useI18n } from '../i18n';
 import type { ThemePref } from '../prefs';
+import { visibleGuides } from '../site/guides';
+import { editorPath, homePath } from '../site/routes';
 import { Specimen } from './Specimen';
 
 const DotGrid = lazy(() => import('../components/react-bits/DotGrid'));
@@ -21,6 +23,11 @@ function canUseWebGL2(): boolean {
   }
 }
 
+// Read once: the landing page does not change saved CVs.
+let savedWork: boolean | null = null;
+const noop = () => () => {};
+const readSavedWork = () => (savedWork ??= hasSavedWork());
+
 function Reveal({ children, delay = 0, className = '' }: { children: React.ReactNode; delay?: number; className?: string }) {
   return (
     <FadeContent blur duration={0.7} delay={delay} threshold={0.15} className={className}>
@@ -32,8 +39,9 @@ function Reveal({ children, delay = 0, className = '' }: { children: React.React
 export default function Landing({ theme, setTheme }: { theme: ThemePref; setTheme: (t: ThemePref) => void }) {
   const { t, lang } = useI18n();
   const l = t.landing;
-  // Returning visitors with a saved CV go straight back to it.
-  const [returning] = useState(hasSavedWork);
+  // Returning visitors with a saved CV go straight back to it. The static HTML says "Start".
+  const returning = useSyncExternalStore(noop, readSavedWork, () => false);
+  const guides = visibleGuides(lang);
   const cta = returning ? l.continueCta : l.cta;
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)');
   const wide = useMediaQuery('(min-width: 768px) and (pointer: fine)');
@@ -47,7 +55,7 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
       </a>
 
       <header className="relative z-20 mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
-        <a href="#/" className="rounded-md" aria-label={t.appName}>
+        <a href={homePath(lang)} className="rounded-md" aria-label={t.appName}>
           <Logo />
         </a>
         <div className="ml-auto flex items-center gap-2">
@@ -119,7 +127,7 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
               )}
               <p className="mt-7 max-w-xl text-lg leading-relaxed text-muted">{l.lead}</p>
               <div className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
-                <a href="#/editor" className="btn-primary px-6 py-3.5 text-base" data-testid="start">
+                <a href={editorPath(lang)} className="btn-primary px-6 py-3.5 text-base" data-testid="start">
                   {cta}
                   <ArrowRight className="size-5" aria-hidden />
                 </a>
@@ -197,12 +205,33 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
           </div>
         </section>
 
+        {guides.length ? (
+          <section className="border-t border-line" aria-labelledby="guides">
+            <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+              <h2 id="guides" className="font-display text-4xl leading-tight sm:text-5xl">
+                {t.site.guides}
+              </h2>
+              <p className="mt-4 max-w-xl text-muted">{t.site.guidesIntro}</p>
+              <ul className="mt-8 grid gap-4 md:grid-cols-3">
+                {guides.map((g) => (
+                  <li key={g.id}>
+                    <a href={g.path} className="block h-full rounded-xl border border-line bg-surface p-6 hover:border-ink">
+                      <span className="text-lg font-semibold">{g.h1}</span>
+                      <span className="mt-2 block text-sm leading-relaxed text-muted">{g.description}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : null}
+
         {/* Final call */}
         <section className="mx-auto max-w-6xl px-4 py-24 text-center sm:px-6 lg:py-32">
           <Reveal>
             <h2 className="font-display text-5xl leading-none sm:text-7xl">{l.finalTitle}</h2>
             <p className="mx-auto mt-5 max-w-md text-muted">{l.finalBody}</p>
-            <a href="#/editor" className="btn-primary mt-9 px-6 py-3.5 text-base">
+            <a href={editorPath(lang)} className="btn-primary mt-9 px-6 py-3.5 text-base">
               {cta}
               <ArrowRight className="size-5" aria-hidden />
             </a>

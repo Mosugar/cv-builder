@@ -26,6 +26,8 @@ import { LangToggle, Logo, ThemeToggle } from '../components/ui/Controls';
 import { useI18n } from '../i18n';
 import type { ThemePref } from '../prefs';
 import { pdfFileName } from '../pdf/fileName';
+import { guideById } from '../site/guides';
+import { homePath } from '../site/routes';
 import { countPdfPages } from '../pdf/pageCount';
 import { loadRenderer, usePdf } from './usePdf';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
@@ -86,7 +88,8 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
 }
 
 function stepFromHash(): StepId {
-  const name = /^#\/editor\/([a-z]+)/.exec(window.location.hash)?.[1];
+  // "#education"; links from before the editor had its own address use "#/editor/education".
+  const name = /^#(?:\/editor\/)?([a-z]+)$/.exec(window.location.hash)?.[1];
   return STEPS.find((s) => s === name) ?? 'contact';
 }
 
@@ -205,7 +208,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
     window.scrollTo({ top: 0 });
   }, [step, focusRequest]);
 
-  // The step lives in the address (#/editor/education), so reload and the Back button work.
+  // The step lives in the address (/en/editor#education), so reload and the Back button work.
   useEffect(() => {
     const onHash = () => {
       stepChanged.current = true;
@@ -219,7 +222,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
     stepChanged.current = true;
     setFocusRequest(focus);
     setView('edit');
-    if (s !== stepFromHash()) window.location.hash = `#/editor/${s}`;
+    if (s !== stepFromHash()) window.location.hash = `#${s}`;
     setStep(s);
   };
   const goToField = (f: ExampleField) => goTo(f.step, { section: f.section, entryId: f.entryId, field: f.field });
@@ -409,7 +412,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
       {/* Top bar */}
       <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur supports-[backdrop-filter]:bg-bg/80">
         <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-5">
-          <a href="#/" className="rounded-md" aria-label={`${t.appName} – ${t.nav.home}`}>
+          <a href={homePath(lang)} className="rounded-md" aria-label={`${t.appName} – ${t.nav.home}`}>
             <Logo className="[&>span:last-child]:max-[420px]:hidden" />
           </a>
           <button
@@ -719,6 +722,29 @@ function initialLibrary(): Library {
   return library;
 }
 
+/**
+ * "?example=cv-ats", from a guide: the guide's example opens as a new CV, and the address is
+ * cleaned so a reload does not add it again. A first visit's still-empty CV is reused.
+ */
+function withRequestedExample(library: Library): Library {
+  const params = new URLSearchParams(window.location.search);
+  if (!params.has('example')) return library;
+  const guide = guideById(params.get('example'));
+  params.delete('example');
+  const query = params.toString();
+  window.history.replaceState(window.history.state, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
+  if (!guide) return library;
+  const first = library.cvs.length === 1 ? library.cvs[0]! : null;
+  const reuse = first && !first.welcomed && !hasContent(loadCV(first.id)) ? first.id : null;
+  const id = reuse ?? newId();
+  if (!saveCV(id, guide.example())) return library;
+  const updated = loadLibrary();
+  updated.active = id;
+  for (const meta of updated.cvs) if (meta.id === id) meta.welcomed = true;
+  saveLibrary(updated);
+  return updated;
+}
+
 interface Deleted {
   meta: CvMeta;
   raw: string | null;
@@ -729,7 +755,7 @@ interface Deleted {
 /** Several CVs: keeps the list, opens one at a time and handles create, rename, duplicate and delete. */
 export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme: (t: ThemePref) => void }) {
   const { t, lang } = useI18n();
-  const [library, setLibrary] = useState<Library>(initialLibrary);
+  const [library, setLibrary] = useState<Library>(() => withRequestedExample(initialLibrary()));
   const [notice, setNotice] = useState<ToastData | null>(null);
   const flush = useRef<() => void>(() => {});
   const noticeId = useRef(0);
