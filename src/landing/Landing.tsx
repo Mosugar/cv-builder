@@ -249,6 +249,7 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
 
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:px-6 md:flex-row md:items-center md:justify-between">
+          <Logo />
           <p>
             {l.footerMadeBy}{' '}
             <a className="font-medium text-ink underline-offset-2 hover:underline" href={AUTHORS[0].url} target="_blank" rel="noopener noreferrer">

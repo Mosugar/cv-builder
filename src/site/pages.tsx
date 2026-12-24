@@ -141,7 +141,8 @@ export function Chooser() {
           </div>
         </main>
         <footer className="border-t border-line">
-          <div className="mx-auto max-w-4xl px-4 py-8 text-sm text-muted sm:px-6">
+          <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:px-6 md:flex-row md:items-center md:justify-between">
+            <Logo />
             <Credits lang="en" />
           </div>
         </footer>

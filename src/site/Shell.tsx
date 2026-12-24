@@ -34,7 +34,7 @@ export function Shell({ lang, other, children }: { lang: Lang; other: { href: st
         </a>
         <header className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
           <a href={homePath(lang)} className="rounded-md" aria-label={`${t.appName} – ${t.site.home}`}>
-            <Logo className="[&>span:last-child]:max-[420px]:hidden" />
+            <Logo />
           </a>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             <a href={other.href} hrefLang={other.lang} lang={other.lang} className="btn-ghost px-3">
@@ -48,6 +48,7 @@ export function Shell({ lang, other, children }: { lang: Lang; other: { href: st
         {children}
         <footer className="mt-16 border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:px-6 md:flex-row md:items-center md:justify-between">
+            <Logo />
             <Credits lang={lang} />
             <a href={REPO_URL} className="inline-flex items-center gap-1 font-medium text-ink underline-offset-2 hover:underline">
               {t.landing.footerSource}

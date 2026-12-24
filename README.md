@@ -1,3 +1,10 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo/wordmark-light-text.svg" />
+    <img src="public/logo/wordmark-dark-text.svg" alt="CV Builder" width="276" height="90" />
+  </picture>
+</p>
+
 # CV Builder
 
 **Live: [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app)**
