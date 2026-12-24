@@ -400,6 +400,15 @@ export function sortLines(lines: Line[]): Draft {
   const splitPlace = (text: string): { main: string; city: string; sure: boolean } => {
     const paren = /^(.+?)\s*\(([^()]+)\)$/.exec(text);
     if (paren && placeConfidence(paren[2]!) !== null) return { main: paren[1]!, city: paren[2]!, sure: false };
+    // "School, City, Country": from the first comma whose rest is surely a place, all of it is the city.
+    const looksLikeCity = (s: string) => !COMPANY_SUFFIX.test(s) && /^\p{Lu}[\p{L}'’.\- ]*$/u.test(s) && words(s) <= 4;
+    for (let at = text.indexOf(', '); at > 0; at = text.indexOf(', ', at + 2)) {
+      const rest = text.slice(at + 2);
+      if (looksLikeCity(rest.split(',')[0]!.trim()) && placeConfidence(rest) === 'sure') return { main: text.slice(0, at), city: rest, sure: true };
+    }
+    // Not sure, but every part after the name looks like a place name: keep them together, marked "Check".
+    const pieces = text.split(', ');
+    if (pieces.length >= 3 && pieces.slice(1).every(looksLikeCity)) return { main: pieces[0]!, city: pieces.slice(1).join(', '), sure: false };
     for (const sep of [', ', ' | ', ' – ', ' — ']) {
       const at = text.lastIndexOf(sep);
       if (at <= 0) continue;
