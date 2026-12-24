@@ -2,7 +2,7 @@ import { AUTHORS, REPO_URL, SITE_URL } from '../config';
 import type { Lang } from '../cv/types';
 import { MESSAGES } from '../i18n';
 import { guideById } from './guides';
-import { LANGS, homePath, type Route } from './routes';
+import { LANGS, checkPath, homePath, type Route } from './routes';
 
 export interface PageMeta {
   lang: Lang;
@@ -82,6 +82,19 @@ export function pageMeta(route: Route): PageMeta {
         path: route.path,
         alternates: [],
         noindex: true,
+        ogImage: `/og-${route.lang}.png`,
+        jsonLd: null,
+      };
+    }
+    case 'check': {
+      const c = MESSAGES[route.lang].site.check;
+      return {
+        lang: route.lang,
+        title: c.title,
+        description: c.description,
+        path: route.path,
+        alternates: LANGS.map((l) => ({ hreflang: l, path: checkPath(l) })),
+        noindex: false,
         ogImage: `/og-${route.lang}.png`,
         jsonLd: null,
       };
