@@ -10,7 +10,11 @@ import type { Line } from './types';
 
 function Badge() {
   const { t } = useI18n();
-  return <span className="ml-2 rounded bg-warn-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink">{t.import.check}</span>;
+  return (
+    <span className="ml-2 rounded bg-warn-soft px-1.5 py-0.5 text-[11px] font-semibold text-ink" aria-hidden>
+      {t.import.check}
+    </span>
+  );
 }
 
 /** A text field of the proposed CV; a guess gets a "Check" mark, read out with its label. */
@@ -38,10 +42,13 @@ function Field({
   const cls = `field-input mt-1 ${flagged ? 'border-dashed !border-ink' : ''}`;
   return (
     <div data-flagged={flagged || undefined}>
-      <label htmlFor={id} className="flex flex-wrap items-center text-sm font-medium text-ink">
-        {label}
+      {/* The mark stays outside the label, so the field keeps its name; the guess is its description. */}
+      <div className="flex flex-wrap items-center">
+        <label htmlFor={id} className="text-sm font-medium text-ink">
+          {label}
+        </label>
         {flagged ? <Badge /> : null}
-      </label>
+      </div>
       {multiline ? (
         <textarea id={id} rows={rows} className={cls} value={value} onChange={(e) => onChange(e.target.value)} aria-describedby={described} />
       ) : (

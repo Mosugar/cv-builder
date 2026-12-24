@@ -1,5 +1,5 @@
 import { FileUp } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 
 const ACCEPT = '.pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -10,6 +10,16 @@ export function DropZone({ onFile }: { onFile: (file: File) => void }) {
   const input = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const hint = useId();
+
+  // On a page built as static HTML, a file may be chosen before the script runs: pick it up.
+  useEffect(() => {
+    const file = input.current?.files?.[0];
+    if (file) {
+      input.current!.value = '';
+      onFile(file);
+    }
+  }, [onFile]);
+
   return (
     <div
       onDragOver={(e) => {

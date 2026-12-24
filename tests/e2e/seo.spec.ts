@@ -11,12 +11,14 @@ const PAGES = [
   '/en',
   '/fr/editor',
   '/en/editor',
+  '/fr/tester-cv-ats',
+  '/en/ats-cv-check',
   '/fr/cv-alternance',
   '/fr/cv-etudiant-sans-experience',
   '/fr/cv-ats',
   '/en/ats-friendly-resume',
 ];
-const GUIDES = PAGES.slice(5);
+const GUIDES = PAGES.slice(7);
 const NOINDEX = ['/fr/editor', '/en/editor'];
 
 interface Head {
@@ -121,6 +123,9 @@ test.describe('static HTML, read without JavaScript', () => {
     const ats = [`en ${SITE}/en/ats-friendly-resume`, `fr ${SITE}/fr/cv-ats`];
     expect(sets['/fr/cv-ats']).toEqual(ats);
     expect(sets['/en/ats-friendly-resume']).toEqual(ats);
+    const check = [`en ${SITE}/en/ats-cv-check`, `fr ${SITE}/fr/tester-cv-ats`];
+    expect(sets['/fr/tester-cv-ats']).toEqual(check);
+    expect(sets['/en/ats-cv-check']).toEqual(check);
     // No translation: no hreflang at all.
     for (const p of ['/fr/cv-alternance', '/fr/cv-etudiant-sans-experience', '/fr/editor', '/en/editor']) expect(sets[p], p).toEqual([]);
   });
@@ -163,6 +168,26 @@ test.describe('static HTML, read without JavaScript', () => {
       await expect(g.page.locator('article')).toBeVisible();
       expect(g.links.filter((l) => l.includes('?example=')).length, path).toBe(2);
       await g.page.context().close();
+    }
+  });
+
+  test('the CV check pages read as real pages without JavaScript, and say they are not a real ATS', async ({ browser }) => {
+    for (const [path, h1, notAts] of [
+      ['/fr/tester-cv-ats', 'Voyez ce que les logiciels lisent dans votre CV', 'Ce n’est pas un vrai logiciel de recrutement (ATS), et il ne garantit rien.'],
+      ['/en/ats-cv-check', 'See what software reads in your CV', 'It is not a real applicant tracking system (ATS), and it guarantees nothing.'],
+    ] as const) {
+      const h = await read(browser, path);
+      await expect(h.page.locator('h1')).toHaveText(h1);
+      await expect(h.page.getByText(notAts)).toBeVisible();
+      await expect(h.page.getByTestId('drop-zone')).toBeVisible();
+      await h.page.context().close();
+    }
+    // Each home page links to the check page in its language.
+    for (const lang of ['fr', 'en'] as const) {
+      const home = await read(browser, `/${lang}`);
+      expect(home.links).toContain(lang === 'fr' ? '/fr/tester-cv-ats' : '/en/ats-cv-check');
+      expect(home.links).toContain(`/${lang}/editor?import`);
+      await home.page.context().close();
     }
   });
 

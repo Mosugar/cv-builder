@@ -109,8 +109,8 @@ export default function ImportFlow({
       </h2>
       <p className="mt-1 break-all text-sm text-muted">{file.name}</p>
       <p className="mt-4 text-2xl font-semibold text-ink" data-testid="word-count">
-        {m.words(words)}{' '}
-        {ex.kind === 'pdf' && words > 0 ? <span className="text-base font-normal text-muted">{m.pagesRead(ex.pages)}</span> : null}
+        {m.words(words)}
+        {ex.kind === 'pdf' && words > 0 ? <span className="text-base font-normal text-muted"> {m.pagesRead(ex.pages)}</span> : null}
       </p>
 
       {noText ? (
