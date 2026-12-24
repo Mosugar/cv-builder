@@ -8,7 +8,7 @@ export const alternance: GuideContent = {
     'Comment écrire un CV d’alternance : le titre, la formation visée, le rythme, les expériences à mettre en avant. Avec un exemple de CV à ouvrir et modifier gratuitement.',
   h1: 'Faire un CV pour une alternance',
   intro: [
-    'Un CV d’alternance n’est pas un CV de stage. L’entreprise recrute quelqu’un pour un ou deux ans, qui partagera son temps entre l’école et le travail. Elle a besoin de comprendre très vite trois choses : quel poste vous visez, quelle formation vous suivrez, et à quel rythme vous serez présent.',
+    'Un CV d’alternance n’est pas un CV de stage. L’entreprise recrute quelqu’un, souvent pour un ou deux ans, qui partagera son temps entre l’école et le travail. Elle a besoin de comprendre très vite trois choses : quel poste vous visez, quelle formation vous suivrez, et à quel rythme vous serez présent.',
     'Voici comment le montrer clairement, sans en rajouter.',
   ],
   sections: [
@@ -90,7 +90,7 @@ export const alternance: GuideContent = {
   example: () =>
     makeExample('fr', {
       contact: {
-        fullName: 'Inès Moreau',
+        fullName: 'Inès Moreau (fictive)',
         headline: 'Alternance assistante RH – rentrée de septembre',
         email: 'ines.moreau@example.com',
         phone: '+33 6 00 00 00 00',

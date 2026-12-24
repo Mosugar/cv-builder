@@ -19,7 +19,7 @@ export const atsFr: GuideContent = {
           p: 'Un ATS extrait le texte de votre fichier et essaie de le ranger dans des champs : nom, coordonnées, postes, dates, formation, compétences. Les recruteurs cherchent ensuite parmi les candidatures, souvent par mots-clés, et lisent les CV retenus.',
         },
         {
-          p: 'Il n’existe pas « un » ATS, mais de nombreux produits, configurés différemment par chaque entreprise, et certains sont anciens. Les éliminations automatiques viennent le plus souvent des questions du formulaire de candidature (disponibilité, permis, autorisation de travail), plus que de la mise en page. Mais un CV mal lu reste un CV difficile à trouver et à lire.',
+          p: 'Il n’existe pas « un » ATS, mais de nombreux produits, configurés différemment par chaque entreprise, et certains sont anciens. Des éliminations automatiques peuvent aussi venir des questions du formulaire de candidature (disponibilité, permis, autorisation de travail), et pas seulement du CV. Mais un CV mal lu reste un CV difficile à trouver et à lire.',
         },
       ],
     },
@@ -31,7 +31,7 @@ export const atsFr: GuideContent = {
             'Une seule colonne, pour que le texte n’ait qu’un ordre de lecture possible.',
             'Du vrai texte : pas un scan, pas une image exportée en PDF.',
             'Des titres de sections standard : Expérience professionnelle, Formation, Compétences, Langues.',
-            'Pour chaque poste, l’intitulé, l’employeur et les dates écrites en entier sur des lignes voisines.',
+            'Pour chaque poste, l’intitulé et l’employeur, puis les dates écrites en entier sur leur propre ligne, juste en dessous.',
             'Vos coordonnées dans le corps du document, pas dans l’en-tête ou le pied de page d’un traitement de texte, que certains logiciels ignorent.',
             'Aucune information seulement dans une icône, un graphique ou une barre de niveau.',
             'Le format demandé par l’offre : un PDF en texte convient presque toujours, un fichier Word si on vous le demande.',
@@ -79,7 +79,7 @@ export const atsFr: GuideContent = {
       title: 'Ce que fait CV Builder, et ses limites',
       blocks: [
         {
-          p: 'CV Builder produit un PDF sur une colonne, en vrai texte, avec des titres standard, les dates sur la ligne de chaque poste et sans ligatures. Nos tests automatiques relisent les PDF avec trois outils d’extraction de texte (pdftotext, pdf.js et MuPDF).',
+          p: 'CV Builder produit un PDF sur une colonne, en vrai texte, avec des titres standard, les dates sur leur propre ligne sous chaque poste, et sans ligatures. Nos tests automatiques relisent les PDF avec trois outils d’extraction de texte (pdftotext, pdf.js et MuPDF).',
         },
         {
           p: 'Ces outils ne sont pas de vrais ATS, et aucun produit d’ATS n’a été testé directement. Personne ne peut garantir honnêtement qu’un CV passera tous les ATS. Ce que vous écrivez compte toujours plus que la mise en page.',
@@ -93,7 +93,7 @@ export const atsFr: GuideContent = {
   example: () =>
     makeExample('fr', {
       contact: {
-        fullName: 'Sophie Laurent',
+        fullName: 'Sophie Laurent (fictive)',
         headline: 'Comptable fournisseurs',
         email: 'sophie.laurent@example.com',
         phone: '+33 6 00 00 00 00',

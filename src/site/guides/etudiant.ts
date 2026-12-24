@@ -86,7 +86,7 @@ export const etudiant: GuideContent = {
   example: () =>
     makeExample('fr', {
       contact: {
-        fullName: 'Lucas Bernard',
+        fullName: 'Lucas Bernard (fictif)',
         headline: 'Étudiant en informatique – stage d’été en développement web',
         email: 'lucas.bernard@example.com',
         phone: '+33 6 00 00 00 00',

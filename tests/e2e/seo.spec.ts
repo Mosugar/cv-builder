@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { skipWelcome } from './helpers';
 
-const SITE = 'https://cv.mohamedsekkar.com';
+const SITE = 'https://cv-ats-gratuit.vercel.app';
 const OLD = 'https://cv-builder-six-nu.vercel.app';
 
 const PAGES = [
@@ -17,8 +17,7 @@ const PAGES = [
   '/en/ats-friendly-resume',
 ];
 const GUIDES = PAGES.slice(5);
-/** Guides are drafts until they are proofread. */
-const NOINDEX = ['/fr/editor', '/en/editor', ...GUIDES];
+const NOINDEX = ['/fr/editor', '/en/editor'];
 
 interface Head {
   lang: string;
@@ -128,6 +127,9 @@ test.describe('static HTML, read without JavaScript', () => {
     await expect(fr.page.locator('h1')).toHaveText('Un CV clair, lisible par les recruteurs comme par les logiciels.');
     await expect(fr.page.getByText('Trois promesses, rien de plus')).toBeVisible();
     expect(fr.links).toContain('/fr/editor');
+    // The home pages list the guides in their language.
+    expect(fr.links).toEqual(expect.arrayContaining(['/fr/cv-alternance', '/fr/cv-etudiant-sans-experience', '/fr/cv-ats']));
+    expect(fr.links).not.toContain('/en/ats-friendly-resume');
     await fr.page.context().close();
 
     for (const path of GUIDES) {
@@ -135,7 +137,7 @@ test.describe('static HTML, read without JavaScript', () => {
       // Static pages ship no script at all.
       expect(g.moduleScripts, path).toBe(0);
       await expect(g.page.locator('h1')).toBeVisible();
-      await expect(g.page.getByTestId('draft-banner')).toBeVisible();
+      await expect(g.page.getByTestId('draft-banner')).toHaveCount(0);
       await expect(g.page.locator('article')).toBeVisible();
       expect(g.links.filter((l) => l.includes('?example=')).length, path).toBe(2);
       await g.page.context().close();
@@ -187,11 +189,11 @@ test('a guide opens its example as a new CV and keeps the existing ones', async 
   await page.goto('./fr/cv-ats');
   await page.getByRole('link', { name: 'Ouvrir cet exemple dans l’éditeur' }).first().click();
   await expect(page).toHaveURL(/\/fr\/editor$/);
-  await expect(page.locator('input[name=fullName]')).toHaveValue('Sophie Laurent');
+  await expect(page.locator('input[name=fullName]')).toHaveValue('Sophie Laurent (fictive)');
   // Tracked as example content, like "Try with an example".
   await expect(page.getByText(/contenu d’exemple/).first()).toBeVisible();
   await page.reload();
-  await expect(page.locator('input[name=fullName]')).toHaveValue('Sophie Laurent');
+  await expect(page.locator('input[name=fullName]')).toHaveValue('Sophie Laurent (fictive)');
   await page.getByTestId('library-button').click();
   await expect(page.getByTestId('library-list').locator('li[data-cv]')).toHaveCount(2);
   await expect(page.getByTestId('library-list')).toContainText('My Own CV');
@@ -225,7 +227,7 @@ test.describe('the former vercel.app address', () => {
     });
     await page.goto(`${OLD}/en`);
     const notice = page.getByTestId('moved-notice');
-    await expect(notice).toContainText('CV Builder has moved to cv.mohamedsekkar.com');
+    await expect(notice).toContainText('CV Builder has moved to cv-ats-gratuit.vercel.app');
     const download = page.waitForEvent('download');
     await notice.getByRole('button', { name: 'Export Old Address Person' }).click();
     const file = await (await download).path();

@@ -19,7 +19,7 @@ export const atsEn: GuideContent = {
           p: 'An ATS extracts the text of your file and tries to sort it into fields: name, contact details, jobs, dates, education, skills. Recruiters then search the applications, often by keyword, and read the resumes they pick.',
         },
         {
-          p: 'There is no single “ATS”: there are many products, each configured differently by each employer, and some are old. Automatic rejections most often come from the questions on the application form (availability, driving licence, right to work) rather than from the layout. But a resume that is misread is still hard to find and hard to read.',
+          p: 'There is no single “ATS”: there are many products, each configured differently by each employer, and some are old. Automatic rejections can also come from the questions on the application form (availability, driving licence, right to work), not only from the resume. But a resume that is misread is still hard to find and hard to read.',
         },
       ],
     },
@@ -31,7 +31,7 @@ export const atsEn: GuideContent = {
             'A single column, so the text has only one possible reading order.',
             'Real text: not a scan, not an image saved as a PDF.',
             'Standard section headings: Experience, Education, Skills, Languages.',
-            'For each job, the title, the employer and the dates written in full on neighbouring lines.',
+            'For each job, the title and the employer, then the dates written in full on their own line, just below.',
             'Your contact details in the body of the document, not in a word processor’s header or footer, which some software ignores.',
             'No information that exists only in an icon, a chart or a skill bar.',
             'The format the listing asks for: a text PDF almost always works, a Word file if that is what they ask for.',
@@ -79,7 +79,7 @@ export const atsEn: GuideContent = {
       title: 'What CV Builder does, and its limits',
       blocks: [
         {
-          p: 'CV Builder makes a single-column PDF of real text, with standard headings, the dates on the line of each job and no ligatures. Our automated tests read the PDFs back with three text extraction tools (pdftotext, pdf.js and MuPDF).',
+          p: 'CV Builder makes a single-column PDF of real text, with standard headings, the dates on their own line under each job, and no ligatures. Our automated tests read the PDFs back with three text extraction tools (pdftotext, pdf.js and MuPDF).',
         },
         {
           p: 'Those tools are not real ATS products, and no ATS product was tested directly. Nobody can honestly guarantee that a resume will pass every ATS. What you write still matters more than the layout.',

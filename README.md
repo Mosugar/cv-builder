@@ -1,6 +1,6 @@
 # CV Builder
 
-**Live: [cv.mohamedsekkar.com](https://cv.mohamedsekkar.com)**
+**Live: [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app)**
 
 [![CI](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -34,7 +34,7 @@ No account, no payment, no watermark, no limits. There is no server: your data s
 - **Review step** with simple, explained checks: missing contact details, missing dates, empty descriptions, CVs longer than two pages, characters the PDF cannot show, text in the other language than the CV, a name without capitals, the same level for every language, overlapping jobs and odd dates. They are warnings only: nothing is ever changed for you. There is deliberately no “ATS score”.
 - **Spellcheck** in the CV’s language: content fields carry the CV language, so the browser checks French text as French even with an English interface.
 - **Real pages**: the home pages (`/fr`, `/en`) and the guides are built as static HTML that reads without JavaScript, with their own title, description, canonical address and Open Graph image, and `hreflang` only between real translations. `/` lets you choose a language and marks the one your browser prefers. The editor lives at `/fr/editor` and `/en/editor` (not indexed); old `/#/editor` links still work, and saved CVs open as before.
-- **Guides with an example**: “CV pour une alternance”, “CV étudiant sans expérience”, “CV compatible ATS” and its English version, each with a fictional example CV that opens in the editor as a new CV. They are drafts until proofread: marked on the page, not indexed, left out of the sitemap and not linked from the home page.
+- **Guides with an example**: “CV pour une alternance”, “CV étudiant sans expérience”, “CV compatible ATS” and its English version, each with a fictional example CV that opens in the editor as a new CV. A guide can be marked as a draft (`src/site/guides/list.ts`): it then says so on the page, is not indexed, and is left out of the sitemap and the home page.
 - **Accessible**: real labels and buttons, visible focus, full keyboard use, works at 390 px wide with an Edit / Preview switch, respects `prefers-reduced-motion`. Light and dark interface; the CV itself is always on white.
 
 ## What “ATS-friendly” means here
@@ -44,7 +44,7 @@ Applicant tracking systems (ATS) extract the text from your PDF and try to sort 
 - the PDF contains **real text**, not an image;
 - the text has **one reading order** (single column, no sidebar, no tables, no text boxes);
 - **standard section headings** (Summary, Experience, Education, Skills, Languages…);
-- **dates written in full** on the line of each entry;
+- **dates written in full** on their own line under each entry;
 - **no information hidden in images, icons or colours** (a photo is optional and never carries text), and no placeholder text such as “MM/YYYY”;
 - **no ligatures**: “office” is six characters, not four glyphs.
 
@@ -60,7 +60,7 @@ This is checked automatically: the end-to-end tests fill in a one-page and a thr
 - Your CVs are stored only in your browser’s `localStorage`: the list under `cv-builder:index` and each CV under `cv-builder:cv:<id>`. Interface preferences (language, theme) are stored under `cv-builder:prefs`.
 - Fonts, icons, language names and place names are bundled with the app or come from your browser. The page makes **no request to any other domain**, including while you search places or switch fonts; an end-to-end test enforces this.
 - The PDF is generated on your device.
-- The site moved from `cv-builder-six-nu.vercel.app` to `cv.mohamedsekkar.com`. Browser storage belongs to one address, so visitors with CVs saved at the old one are shown how to export them there and import them here; everyone else is sent to the new address.
+- The site moved from `cv-builder-six-nu.vercel.app` to `cv-ats-gratuit.vercel.app`. Browser storage belongs to one address, so visitors with CVs saved at the old one are shown how to export them there and import them here; everyone else is sent to the new address.
 - “Clear my data” erases everything from this browser. If you use a shared computer, clear your data when you are done.
 
 ## Run it locally
@@ -136,10 +136,10 @@ tests/
 - **Lisible par les ATS** : une seule colonne, des titres standard, des dates écrites en entier, pas d’icône ni de tableau, pas de ligatures. Les polices intégrées couvrent tous les accents français (é è ç œ É Ç…). Nos tests relisent les PDF générés avec `pdftotext`, pdf.js et MuPDF pour le vérifier.
 - **Listes avec recherche** : langues et lieux (villes, régions, pays) avec suggestions, sans accents ni majuscules à respecter ; la France et le Maroc sont proposés en premier. Noms de lieux : [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - **Bilingue** : interface en français ou en anglais, avec un choix séparé pour la langue du CV (titres et dates).
-- **Guides** : CV pour une alternance, CV étudiant sans expérience et CV compatible ATS, chacun avec un exemple fictif à ouvrir dans l’éditeur (brouillons en attente de relecture).
+- **Guides** : CV pour une alternance, CV étudiant sans expérience et CV compatible ATS, chacun avec un exemple fictif à ouvrir dans l’éditeur.
 
 **Limites** : les polices du PDF couvrent l’alphabet latin (avec tous les accents français, €, œ, les guillemets et les tirets), le grec et le cyrillique. Les autres écritures, comme l’arabe, l’hébreu, le chinois ou le japonais, et les emoji ne peuvent pas être affichées et manqueraient dans le PDF. L’éditeur le signale : un message sous le champ indique les caractères concernés, la relecture liste chaque champ avec un lien vers lui, et le téléchargement demande une confirmation (sans jamais le bloquer). Enfin, aucun outil ne peut garantir qu’un CV passera tous les ATS. Ce projet ne le promet pas et n’affiche pas de « score ATS ».
 
-En ligne : [cv.mohamedsekkar.com](https://cv.mohamedsekkar.com). Pour lancer le projet : `npm install` puis `npm run dev`.
+En ligne : [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app). Pour lancer le projet : `npm install` puis `npm run dev`.
 
 Auteurs : Ali Yara ([@aliyara290](https://github.com/aliyara290)) et Mohamed Sekkar ([@Mosugar](https://github.com/Mosugar)). Licence MIT, sauf le dossier `src/components/react-bits/` (licence MIT + Commons Clause de React Bits).
