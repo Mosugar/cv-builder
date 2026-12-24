@@ -202,13 +202,26 @@ const COUNTRIES = [
   'martinique', 'monaco', 'madagascar', 'gabon', 'congo', 'benin', 'togo', 'haiti', 'new zealand',
 ];
 
+// Regions, compared without accents or hyphens: "Île-de-France" and "Ile de France" are the same.
+const REGIONS = [
+  'ile de france', 'auvergne rhone alpes', 'provence alpes cote d azur', 'paca', 'occitanie', 'nouvelle aquitaine',
+  'new aquitaine', 'hauts de france', 'grand est', 'bretagne', 'brittany', 'normandie', 'normandy', 'pays de la loire',
+  'centre val de loire', 'bourgogne franche comte', 'corse', 'corsica', 'wallonie', 'wallonia', 'flandre', 'flanders',
+  'bruxelles capitale', 'brussels capital', 'casablanca settat', 'rabat sale kenitra', 'marrakech safi',
+  'tanger tetouan al hoceima', 'fes meknes', 'souss massa', 'oriental', 'beni mellal khenifra', 'draa tafilalet',
+  'greater london', 'greater manchester', 'west midlands', 'scotland', 'wales', 'ontario', 'quebec', 'california',
+  'new york', 'texas', 'bavaria', 'catalonia', 'catalogne', 'lombardy', 'lombardie',
+];
+
 /** "Lyon, France", "75011 Paris", "Paris, Île-de-France, France". Null when it does not look like a place. */
 export function placeConfidence(text: string): 'sure' | 'maybe' | null {
   const t = text.trim();
   if (!t || t.length > 60 || /[@]|https?:|\d{6,}/.test(t) || t.split(/\s+/).length > 7) return null;
   const parts = norm(t).split(' ');
-  const lastPart = norm(t.split(',').pop() ?? '');
+  const pieces = t.split(',').map(norm);
+  const lastPart = pieces[pieces.length - 1] ?? '';
   if (COUNTRIES.includes(lastPart) || COUNTRIES.some((c) => c.includes(' ') && norm(t).endsWith(c))) return 'sure';
+  if (pieces.some((p) => REGIONS.includes(p))) return 'sure';
   if (/\b\d{5}\s+\p{Lu}/u.test(t)) return 'sure';
   if (/^\p{Lu}[\p{L}'’.\- ]+,\s*\p{Lu}[\p{L}'’.\- ]+$/u.test(t) && parts.length <= 5) return 'maybe';
   return null;

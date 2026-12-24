@@ -222,6 +222,56 @@ describe('text that fits nowhere', () => {
   });
 });
 
+describe('places after a name', () => {
+  const doc = (paragraphs: Array<[string, boolean]>) =>
+    F.zip({
+      'word/document.xml': `<w:document xmlns:w="w"><w:body>${paragraphs
+        .map(([t, bold]) => `<w:p><w:r><w:rPr>${bold ? '<w:b/>' : ''}</w:rPr><w:t xml:space="preserve">${t}</w:t></w:r></w:p>`)
+        .join('')}</w:body></w:document>`,
+    });
+
+  it('"Employer, City, Country" and "School, City, Country" keep only the name, and the place goes to the city', async () => {
+    const r = await word(
+      doc([
+        ['Ana Fictive', true],
+        ['Expérience', true],
+        ['Comptable', true],
+        ['Cabinet Fictif, Saint-Denis, Île-de-France', false],
+        ['2020 – 2022', false],
+        ['Analyste', true],
+        ['Banque Exemple, Lyon, France', false],
+        ['2018 – 2020', false],
+        ['Formation', true],
+        ['Master Finance', true],
+        ['Université Fictive, Orsay, Ile de France', false],
+        ['2016 – 2018', false],
+        ['Licence Gestion', true],
+        ['École Exemple, Évry, Essonne', false],
+        ['2013 – 2016', false],
+      ]),
+    );
+    const { experience, education } = r.draft.cv;
+    expect(experience.map((e) => [e.employer, e.city])).toEqual([
+      ['Cabinet Fictif', 'Saint-Denis, Île-de-France'],
+      ['Banque Exemple', 'Lyon, France'],
+    ]);
+    expect(education.map((e) => [e.school, e.city])).toEqual([
+      ['Université Fictive', 'Orsay, Ile de France'],
+      ['École Exemple', 'Évry, Essonne'],
+    ]);
+    // Sure places are not marked; "Évry, Essonne" (a department, not a known region) is.
+    expect(r.draft.uncertain.filter((k) => k.endsWith('.city'))).toEqual([`education.${education[1]!.id}.city`]);
+    expect(lostWords(r)).toEqual([]);
+  });
+
+  it('a region alone under the name is the location', async () => {
+    const r = await word(doc([['Ana Fictive', true], ['Comptable', false], ['ana@example.com', false], ['Ile de France', false]]));
+    expect(r.draft.cv.contact).toMatchObject({ headline: 'Comptable', location: 'Ile de France' });
+    expect(r.draft.uncertain).not.toContain('contact.location');
+    expect(r.draft.unplaced).toEqual([]);
+  });
+});
+
 describe('what cannot be read', () => {
   it('recognises files by their content, not their name', async () => {
     expect(sniff(new Uint8Array(await F.oneColumnFr()))).toBe('pdf');
