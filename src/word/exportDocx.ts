@@ -46,8 +46,12 @@ const LANGUAGE: Record<Lang, string> = { en: 'en-US', fr: 'fr-FR' };
 
 const twips = (pt: number) => Math.round(pt * 20);
 const halfPoints = (pt: number) => Math.round(pt * 2);
-/** Line height "at least" this size, so a larger letter or emoji never gets cut. */
-const line = (size: number, factor = LINE_HEIGHT) => ({ line: twips(size * factor), lineRule: 'atLeast' as const });
+/**
+ * Word's usual "multiple" line spacing, which every reader supports and which grows for a larger
+ * letter or an emoji. Single spacing in Arial and Georgia is about 1.15 times the font size, so
+ * the PDF's line height (in font sizes) is divided by that.
+ */
+const line = (factor = LINE_HEIGHT) => ({ line: Math.round((240 * factor) / 1.15), lineRule: 'auto' as const });
 
 /**
  * Characters XML cannot hold at all (control characters other than tab and line breaks, lone
@@ -189,24 +193,24 @@ function buildDocument(cv: CV): Document {
       default: {
         document: {
           run: { font, size: halfPoints(d.bodySize), color: INK, language: { value: LANGUAGE[lang] } },
-          paragraph: { spacing: { before: 0, after: 0, ...line(d.bodySize) } },
+          paragraph: { spacing: { before: 0, after: 0, ...line() } },
         },
         title: {
           run: { font, size: halfPoints(d.nameSize), bold: true, color: d.colors.name.slice(1) },
-          paragraph: { spacing: { before: 0, after: 0, ...line(d.nameSize, 1.2) } },
+          paragraph: { spacing: { before: 0, after: 0, ...line(1.2) } },
         },
         heading1: {
           run: { font, size: halfPoints(d.headingSize), bold: true, color: d.colors.headings.slice(1) },
           paragraph: {
             keepNext: true,
             keepLines: true,
-            spacing: { before: twips(gap(14)), after: twips(gap(6)), ...line(d.headingSize) },
+            spacing: { before: twips(gap(14)), after: twips(gap(6)), ...line() },
             border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: d.colors.lines.slice(1), space: 2 } },
           },
         },
         heading2: {
           run: { font, size: halfPoints(d.bodySize), bold: true, color: INK },
-          paragraph: { keepNext: true, keepLines: true, spacing: { before: 0, after: 0, ...line(d.bodySize) } },
+          paragraph: { keepNext: true, keepLines: true, spacing: { before: 0, after: 0, ...line() } },
         },
         hyperlink: { run: { color: MUTED, underline: { type: UnderlineType.NONE } } },
       },
@@ -225,7 +229,7 @@ function buildDocument(cv: CV): Document {
           next: 'Normal',
           quickFormat: true,
           run: { font, size: halfPoints(d.bodySize * 1.15), color: INK },
-          paragraph: { spacing: { before: twips(2), after: 0, ...line(d.bodySize * 1.15) } },
+          paragraph: { spacing: { before: twips(2), after: 0, ...line() } },
         },
         {
           id: 'Contact',
@@ -234,7 +238,7 @@ function buildDocument(cv: CV): Document {
           next: 'Normal',
           quickFormat: true,
           run: { size: halfPoints(d.bodySize * 0.95), color: MUTED },
-          paragraph: { spacing: { before: twips(5), after: 0, ...line(d.bodySize * 0.95) } },
+          paragraph: { spacing: { before: twips(5), after: 0, ...line() } },
         },
         {
           id: 'EntryDetails',
