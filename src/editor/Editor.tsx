@@ -413,7 +413,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
       <header className="sticky top-0 z-30 border-b border-line bg-bg/95 backdrop-blur supports-[backdrop-filter]:bg-bg/80">
         <div className="flex h-14 items-center gap-2 px-3 sm:gap-3 sm:px-5">
           <a href={homePath(lang)} className="rounded-md" aria-label={`${t.appName} – ${t.nav.home}`}>
-            <Logo className="[&>span:last-child]:max-[420px]:hidden" />
+            <Logo compact />
           </a>
           <button
             type="button"

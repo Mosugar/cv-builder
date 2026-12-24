@@ -49,6 +49,7 @@ function Shell({ lang, other, children }: { lang: Lang; other: { href: string; l
         {children}
         <footer className="mt-16 border-t border-line">
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:px-6 md:flex-row md:items-center md:justify-between">
+            <Logo />
             <Credits lang={lang} />
             <a href={REPO_URL} className="inline-flex items-center gap-1 font-medium text-ink underline-offset-2 hover:underline">
               {t.landing.footerSource}
@@ -195,7 +196,8 @@ export function Chooser() {
           </div>
         </main>
         <footer className="border-t border-line">
-          <div className="mx-auto max-w-4xl px-4 py-8 text-sm text-muted sm:px-6">
+          <div className="mx-auto flex max-w-4xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:px-6 md:flex-row md:items-center md:justify-between">
+            <Logo />
             <Credits lang="en" />
           </div>
         </footer>

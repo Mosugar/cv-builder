@@ -2,16 +2,30 @@ import { Monitor, Moon, Sun } from 'lucide-react';
 import type { ThemePref } from '../../prefs';
 import { useI18n } from '../../i18n';
 
-export function Logo({ className = '' }: { className?: string }) {
+// The logo files, used as they are. The wordmark is 1095 × 357 units; its mark, handles
+// included, takes the first 366, so on narrow screens the mark is the wordmark cut there.
+// (mark.svg is not used: its viewBox cuts off the handles.)
+const WORDMARK = { width: 92, height: 30 };
+const MARK_WIDTH = Math.round((366 / 357) * WORDMARK.height);
+
+function Wordmark({ text }: { text: 'dark' | 'light' }) {
+  return <img src={`/logo/wordmark-${text}-text.svg`} alt="" {...WORDMARK} className="block max-w-none" />;
+}
+
+/**
+ * "CV Builder": the wordmark with dark text in light mode and light text in dark mode. With
+ * `compact`, narrow screens show the mark alone. Sizes are fixed, so nothing moves as it loads.
+ */
+export function Logo({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   const { t } = useI18n();
   return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <rect width="32" height="32" rx="7" className="fill-ink" />
-        <path d="M9 8h10l5 5v11H9z" className="fill-bg" />
-        <path d="M12 15h9M12 18.5h9M12 22h6" stroke="var(--accent)" strokeWidth="1.8" strokeLinecap="round" />
-      </svg>
-      <span className="font-display text-[22px] leading-none tracking-tight text-ink">{t.appName}</span>
+    <span role="img" aria-label={t.appName} className={`inline-block shrink-0 overflow-hidden ${compact ? 'max-[420px]:!w-[var(--mark)]' : ''} ${className}`} style={{ width: WORDMARK.width, height: WORDMARK.height, ['--mark' as string]: `${MARK_WIDTH}px` }}>
+      <span className="block dark:hidden">
+        <Wordmark text="dark" />
+      </span>
+      <span className="hidden dark:block">
+        <Wordmark text="light" />
+      </span>
     </span>
   );
 }
