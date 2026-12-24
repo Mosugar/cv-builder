@@ -432,7 +432,7 @@ export const fr: Messages = {
     removedNotice: 'Contenu d’exemple retiré. Votre texte a été conservé.',
   },
   site: {
-    title: 'CV Builder – des CV gratuits, privés et compatibles ATS',
+    title: 'Créer un CV gratuit compatible ATS, sans inscription',
     description:
       'Créateur de CV gratuit et open source. Rédigez votre CV étape par étape et téléchargez un PDF sur une colonne, en vrai texte. Sans compte, tout reste dans votre navigateur.',
     editorTitle: 'Éditeur – CV Builder',
