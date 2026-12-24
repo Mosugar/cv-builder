@@ -7,6 +7,8 @@ import { resolve } from 'node:path';
 
 // Embedded, so the page needs no file or network access.
 const font = (p) => `data:font/woff2;base64,${readFileSync(resolve('node_modules', p)).toString('base64')}`;
+// The logo file, as it is.
+const logo = `data:image/svg+xml;base64,${readFileSync(resolve('public/logo/wordmark-dark-text.svg')).toString('base64')}`;
 const COPY = {
   fr: {
     title: 'Un CV clair, lisible par les recruteurs comme par les logiciels.',
@@ -25,8 +27,7 @@ const page = (lang) => `<!doctype html><html lang="${lang}"><head><meta charset=
 body { width: 1200px; height: 630px; background: #f3f0e8; color: #16140f; font-family: Sans; display: flex; padding: 64px 72px; gap: 56px; overflow: hidden;
   background-image: radial-gradient(#d9d3c5 1.4px, transparent 1.4px); background-size: 24px 24px; }
 .left { flex: 1; display: flex; flex-direction: column; }
-.logo { display: flex; align-items: center; gap: 14px; font-family: Serif; font-size: 34px; }
-.logo svg { width: 44px; height: 44px; }
+.logo { display: block; width: 172px; height: 56px; }
 h1 { font-family: Serif; font-weight: 400; font-size: ${lang === 'fr' ? 64 : 76}px; line-height: 1; letter-spacing: -0.01em; margin-top: auto; }
 ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 34px; }
 li { border: 1.5px solid #16140f; border-radius: 999px; padding: 7px 16px; font-size: 22px; font-weight: 600; }
@@ -37,7 +38,7 @@ li { border: 1.5px solid #16140f; border-radius: 999px; padding: 7px 16px; font-
 .l { height: 7px; background: #e4e0d6; border-radius: 4px; margin-top: 8px; }
 </style></head><body>
 <div class="left">
-  <div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#16140f"/><path d="M9 8h10l5 5v11H9z" fill="#f3f0e8"/><path d="M12 15h9M12 18.5h9M12 22h6" stroke="#c93f1b" stroke-width="1.8" stroke-linecap="round"/></svg>CV Builder</div>
+  <img class="logo" src="${logo}" alt="CV Builder">
   <h1>${COPY[lang].title}</h1>
   <ul>${COPY[lang].points.map((p) => `<li>${p}</li>`).join('')}</ul>
   <p class="url">cv-ats-gratuit.vercel.app</p>
