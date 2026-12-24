@@ -290,9 +290,10 @@ export function sortLines(lines: Line[]): Draft {
       }
       // Right under the name: the job title, sometimes followed by the city on the same line.
       const title = leftovers[0]!;
-      if (headlineSlot && !cv.contact.headline && words(title) <= 14 && !/[.!?]$/.test(title) && placeConfidence(title) === null) {
+      // A line with a date ("Né le 12/03/1995") is personal information, not a job title.
+      if (headlineSlot && !cv.contact.headline && words(title) <= 14 && !/[.!?]$/.test(title) && placeConfidence(title) === null && !findDate(title)) {
         cv.contact.headline = title;
-        if (!afterName) uncertain.add('contact.headline');
+        if (!afterName || !name.sure) uncertain.add('contact.headline');
         mark(i, 'contact');
         leftovers.shift();
       }

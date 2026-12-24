@@ -206,6 +206,22 @@ describe('fictional CVs', () => {
   });
 });
 
+describe('text that fits nowhere', () => {
+  it('stays in the unplaced list, and personal details are never taken for a job title', async () => {
+    const p = (t: string, bold = false) => `<w:p><w:r><w:rPr>${bold ? '<w:b/>' : ''}</w:rPr><w:t xml:space="preserve">${t}</w:t></w:r></w:p>`;
+    const body = ['Lucas Fictif', 'Né le 12/03/1995 à Lille', 'Permis B, véhicule personnel', 'lucas.fictif@example.com', 'Expérience', 'Vendeur, Magasin Exemple', '2019 – 2022', 'Conseil client et encaissement']
+      .map((t, i) => p(t, i === 0 || t === 'Vendeur, Magasin Exemple'))
+      .join('');
+    const r = await word(F.zip({ 'word/document.xml': `<w:document xmlns:w="w"><w:body>${body}</w:body></w:document>` }));
+    expect(r.draft.cv.contact).toMatchObject({ fullName: 'Lucas Fictif', headline: '', email: 'lucas.fictif@example.com' });
+    // Without sizes in the file, the name is a guess.
+    expect(r.draft.uncertain).toContain('contact.fullName');
+    expect(r.draft.unplaced.map((u) => u.text)).toEqual(['Né le 12/03/1995 à Lille', 'Permis B, véhicule personnel']);
+    expect(titles(r.draft)).toEqual([['Vendeur', 'Magasin Exemple', '']]);
+    expect(lostWords(r)).toEqual([]);
+  });
+});
+
 describe('what cannot be read', () => {
   it('recognises files by their content, not their name', async () => {
     expect(sniff(new Uint8Array(await F.oneColumnFr()))).toBe('pdf');

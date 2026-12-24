@@ -31,6 +31,8 @@ export function WelcomeDialog({ onDone, onImport }: { onDone: (answers: WelcomeA
     <label className="block text-sm font-medium text-ink">
       {label}
       <input
+        // The dialog opens on the first question, not on the import button above it.
+        autoFocus={key === 'fullName'}
         className="field-input mt-1.5"
         type={type}
         name={`welcome-${key}`}
