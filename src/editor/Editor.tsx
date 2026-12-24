@@ -1,8 +1,8 @@
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Download, Eye, Loader2, PencilLine, Redo2, Sparkles, Undo2, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Eye, Loader2, PencilLine, Redo2, Sparkles, Undo2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { STEPS, glyphChecks, type StepId } from '../cv/checks';
 import { defaultDesign, followInterfaceLanguage, hasContent, newId, sectionOrder } from '../cv/defaults';
-import { safeDesign, tighterDesigns } from '../cv/design';
+import { safeDesign, tighterDesigns, wordFont } from '../cv/design';
 import { CV_HEADINGS } from '../cv/format';
 import { exampleCV } from '../cv/example';
 import { exampleLeftovers, hasOwnContent, removeExampleContent, type ExampleField } from '../cv/exampleTracking';
@@ -31,6 +31,7 @@ import { guideById } from '../site/guides';
 import { homePath } from '../site/routes';
 import { countPdfPages } from '../pdf/pageCount';
 import { loadRenderer, usePdf } from './usePdf';
+import { DownloadButton, type DownloadFormat } from './DownloadButton';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { ImportDialog } from './ImportDialog';
 import { DataMenu } from './DataMenu';
@@ -95,6 +96,9 @@ function stepFromHash(): StepId {
   return STEPS.find((s) => s === name) ?? 'contact';
 }
 
+/** The Word library is only downloaded when someone asks for a Word file. */
+const loadWord = () => import('../word/exportDocx');
+
 const shortcut = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 
 function downloadBlob(blob: Blob, name: string) {
@@ -135,7 +139,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
   const pageCount = pdf.pageCount;
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
-  const [downloading, setDownloading] = useState(false);
+  const [downloading, setDownloading] = useState<DownloadFormat | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const stepChanged = useRef(false);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
@@ -234,46 +238,54 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
   const index = STEPS.indexOf(step);
 
   // Warn, never block: the user can always download anyway.
-  const download = () => {
-    if (leftovers.length === 0) return checkGlyphs();
+  const download = (format: DownloadFormat) => {
+    // Word shows every character with the reader's own fonts; only the PDF can miss some.
+    const next = format === 'pdf' ? checkGlyphs : () => void startDownload('word');
+    if (leftovers.length === 0) return next();
     setConfirm({
       title: t.editor.confirmExampleDownloadTitle,
       body: t.editor.confirmExampleDownloadBody(leftovers.length),
       confirmLabel: t.editor.downloadAnyway,
       cancelLabel: t.editor.reviewFirst,
       onCancel: () => goTo('review'),
-      onConfirm: checkGlyphs,
+      onConfirm: next,
     });
   };
 
   const checkGlyphs = () => {
     const missing = glyphChecks(cv).length;
-    if (missing === 0) return void startDownload();
+    if (missing === 0) return void startDownload('pdf');
     setConfirm({
       title: t.editor.confirmGlyphsTitle,
       body: t.editor.confirmGlyphsBody(missing),
       confirmLabel: t.editor.downloadAnyway,
       cancelLabel: t.editor.seeInReview,
       onCancel: () => goTo('review'),
-      onConfirm: () => void startDownload(),
+      onConfirm: () => void startDownload('pdf'),
     });
   };
 
-  const startDownload = async () => {
-    setDownloading(true);
+  // Only reads the CV: a failure leaves it exactly as it was.
+  const startDownload = async (format: DownloadFormat) => {
+    setDownloading(format);
+    const word = format === 'word';
     try {
-      const { renderCvPdf } = await loadRenderer();
-      const blob = await renderCvPdf(cv);
-      downloadBlob(blob, pdfFileName(cv));
-      if (hasContent(cv)) {
-        showToast({ message: (m) => m.editor.downloaded, link: { label: (m) => m.editor.starLink, href: REPO_URL }, duration: 10000 });
+      if (word) {
+        const { renderCvDocx } = await loadWord();
+        downloadBlob(await renderCvDocx(cv), pdfFileName(cv).replace(/\.pdf$/, '.docx'));
       } else {
-        showToast({ message: (m) => m.editor.downloadedEmpty });
+        const { renderCvPdf } = await loadRenderer();
+        downloadBlob(await renderCvPdf(cv), pdfFileName(cv));
+      }
+      if (hasContent(cv)) {
+        showToast({ message: (m) => (word ? m.editor.downloadedWord : m.editor.downloaded), link: { label: (m) => m.editor.starLink, href: REPO_URL }, duration: 10000 });
+      } else {
+        showToast({ message: (m) => (word ? m.editor.downloadedEmptyWord : m.editor.downloadedEmpty) });
       }
     } catch {
-      showToast({ message: (m) => m.editor.downloadFailed, tone: 'error' });
+      showToast({ message: (m) => (word ? m.editor.downloadWordFailed : m.editor.downloadFailed), tone: 'error' });
     } finally {
-      setDownloading(false);
+      setDownloading(null);
     }
   };
 
@@ -476,13 +488,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
                 </div>
               }
             />
-            <button type="button" className="btn-primary px-3 sm:px-4" onClick={download} disabled={downloading} data-testid="download">
-              {downloading ? <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden /> : <Download className="size-4" aria-hidden />}
-              <span className="whitespace-nowrap max-sm:sr-only">{downloading ? t.editor.downloading : t.editor.download}</span>
-              <span className="sm:hidden" aria-hidden>
-                PDF
-              </span>
-            </button>
+            <DownloadButton onDownload={download} busy={downloading} wordFont={wordFont(cv.design.font)} compact testId="download" />
           </div>
         </div>
         <input
@@ -606,10 +612,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
                 <ArrowRight className="size-4" aria-hidden />
               </button>
             ) : (
-              <button type="button" className="btn-primary" onClick={download} disabled={downloading}>
-                <Download className="size-4" aria-hidden />
-                {t.editor.download}
-              </button>
+              <DownloadButton onDownload={download} busy={downloading} wordFont={wordFont(cv.design.font)} up testId="download-bottom" />
             )}
           </div>
         </main>

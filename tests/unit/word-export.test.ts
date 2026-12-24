@@ -3,20 +3,22 @@
 // The Word file: a valid package, the same content and order as the PDF, real styles and lists,
 // only safe links, and every field back in its place when it is imported again.
 import { strFromU8, unzipSync } from 'fflate';
+// @ts-expect-error -- jsdom ships no type declarations; only its XML parser is used here.
 import { JSDOM } from 'jsdom';
 import { describe, expect, it } from 'vitest';
 import { newId } from '../../src/cv/defaults';
+import { wordFont } from '../../src/cv/design';
 import { exampleCV } from '../../src/cv/example';
 import type { CV, SectionId } from '../../src/cv/types';
 import { extractDocx } from '../../src/import/docx';
 import { sortLines } from '../../src/import/sort';
-import { buildCvDocx, wordFont, xmlSafe } from '../../src/word/render';
+import { buildCvDocx, xmlSafe } from '../../src/word/exportDocx';
 import { expectSame, fullCV } from './full-cv';
 import { photoData } from './import-fixtures';
 
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
-const parser = new new JSDOM('').window.DOMParser();
+const parser: DOMParser = new new JSDOM('').window.DOMParser();
 
 interface Docx {
   files: Record<string, string>;

@@ -19,7 +19,7 @@ import {
   type ParagraphChild,
 } from 'docx';
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate';
-import { FONTS, safeDesign } from '../cv/design';
+import { safeDesign, wordFont } from '../cv/design';
 import { isAllowedHref, type LinkItem } from '../cv/links';
 import { cvOutline, documentTitle, type OutlineEntry, type OutlineSection } from '../cv/outline';
 import type { CV, Design, Lang, Paper, Photo } from '../cv/types';
@@ -43,11 +43,6 @@ const PHOTO_ALT: Record<Lang, (name: string) => string> = {
 };
 
 const LANGUAGE: Record<Lang, string> = { en: 'en-US', fr: 'fr-FR' };
-
-/** The web fonts are not on the reader's computer: Word uses Arial or Georgia instead. */
-export function wordFont(font: Design['font']): 'Arial' | 'Georgia' {
-  return FONTS.find((f) => f.id === font)?.serif ? 'Georgia' : 'Arial';
-}
 
 const twips = (pt: number) => Math.round(pt * 20);
 const halfPoints = (pt: number) => Math.round(pt * 2);
