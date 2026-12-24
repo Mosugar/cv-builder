@@ -293,7 +293,7 @@ const ROWS: Row[] = [
   ['skill', 'Petite enfance', 'Early childhood', 'petite enfance|early childhood|childcare|child care|garde d enfants|garde d enfant|babysitting|baby-sitting|nanny|eveil|early years'],
   ['diploma', 'BAFA', '', 'bafa'],
   ['diploma', 'CAP AEPE', 'CAP AEPE (early childhood)', 'cap aepe|cap petite enfance|cap accompagnant educatif petite enfance'],
-  ['diploma', 'DEAS (aide-soignant)', 'DEAS (nursing assistant)', 'deas|diplome d etat d aide soignant|diplome d aide soignant|aide soignant|aide soignante|nursing assistant|healthcare assistant|care assistant'],
+  ['diploma', 'DEAS (aide-soignant)', 'DEAS (nursing assistant)', 'deas|diplome d etat d aide soignant|diplome d aide soignant|aide soignant|aide soignante'],
   ['diploma', 'DEAES', 'DEAES (social care)', 'deaes|diplome d etat d accompagnant educatif et social|accompagnant educatif et social|accompagnante educative et sociale'],
   ['diploma', 'Diplôme d’État infirmier', 'Registered nurse', 'diplome d etat infirmier|diplome d etat d infirmier|registered nurse|rgn|ifsi'],
   ['diploma', 'Premiers secours', 'First aid', 'premiers secours|psc1|sst|sauveteur secouriste du travail|first aid|cpr|gestes qui sauvent|afgsu|bls|secourisme'],
