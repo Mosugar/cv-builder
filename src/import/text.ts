@@ -154,7 +154,7 @@ export const DATE_WORDS = new RegExp(`^(?:${MONTH_RE}|${PRESENT_RE}|de|du|from|t
 /* ---------------------------------------------------------------- contact */
 
 export const EMAIL = /[\p{L}\d._%+-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)*\.[\p{L}]{2,}/u;
-const TLD = '(?:com|fr|net|org|io|dev|me|co|uk|ma|be|ch|ca|eu|app|site|page|xyz|tech|info|pro|de|es|it|nl|tn|dz|sn|online|studio|design|blog|ai)';
+const TLD = '(?:com|fr|net|org|io|dev|me|co|uk|ma|be|ch|ca|eu|app|site|page|xyz|tech|info|pro|de|es|it|nl|tn|dz|sn|online|studio|design|blog)';
 const URL = new RegExp(
   `(?:https?:\\/\\/|www\\.)[^\\s|,;()<>]+|(?<![@\\w.])(?:[a-z0-9-]+\\.)+${TLD}(?:\\/[^\\s|,;()<>]*)?(?![\\w.@-])`,
   'i',
