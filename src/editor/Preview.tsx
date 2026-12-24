@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ColorTarget } from '../cv/types';
 import { useI18n } from '../i18n';
 import type { Messages } from '../i18n/en';
+import { loadPdfjs } from '../pdf/pdfjs';
 import type { PdfStatus } from './usePdf';
 
 /** What to look for in the PDF text to make the name, section titles and lines clickable. */
@@ -17,20 +18,6 @@ export interface PickTargets {
 export type OnPick = (target: ColorTarget, at: { x: number; y: number }) => void;
 
 const near = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.8, b * 0.08);
-
-type Pdfjs = typeof import('pdfjs-dist');
-let pdfjsPromise: Promise<{ pdfjs: Pdfjs; worker: InstanceType<Pdfjs['PDFWorker']> }> | null = null;
-
-/** Loads pdf.js once and keeps a single worker for every re-render. */
-function loadPdfjs() {
-  pdfjsPromise ??= Promise.all([import('pdfjs-dist'), import('pdfjs-dist/build/pdf.worker.min.mjs?url')]).then(
-    ([pdfjs, workerUrl]) => {
-      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl.default;
-      return { pdfjs, worker: new pdfjs.PDFWorker() };
-    },
-  );
-  return pdfjsPromise;
-}
 
 /**
  * Invisible buttons over the name, each section title and the line under it. They are for

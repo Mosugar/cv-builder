@@ -1,4 +1,4 @@
-import { Copy, FileText, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Copy, FileText, FileUp, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n';
 
@@ -18,10 +18,11 @@ interface Props {
   onDuplicate: (id: string) => void;
   onRename: (id: string, name: string) => void;
   onDelete: (id: string) => void;
+  onImport: () => void;
 }
 
 /** Create, open, rename, duplicate and delete CVs. Deleting can be undone from the notice. */
-export function LibraryDialog({ open, items, activeId, onClose, onOpen, onCreate, onDuplicate, onRename, onDelete }: Props) {
+export function LibraryDialog({ open, items, activeId, onClose, onOpen, onCreate, onDuplicate, onRename, onDelete, onImport }: Props) {
   const { t, lang } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -148,10 +149,14 @@ export function LibraryDialog({ open, items, activeId, onClose, onOpen, onCreate
           );
         })}
       </ul>
-      <div className="border-t border-line px-5 py-4">
+      <div className="flex flex-col gap-2 border-t border-line px-5 py-4 sm:flex-row">
         <button type="button" className="btn-outline w-full border-dashed sm:w-auto" onClick={onCreate}>
           <Plus className="size-4" aria-hidden />
           {t.library.newCv}
+        </button>
+        <button type="button" className="btn-outline w-full border-dashed sm:w-auto" onClick={onImport}>
+          <FileUp className="size-4" aria-hidden />
+          {t.library.importCv}
         </button>
       </div>
     </dialog>

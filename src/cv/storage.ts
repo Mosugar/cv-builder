@@ -193,3 +193,27 @@ export function hasSavedWork(): boolean {
     return cv !== null && hasContent(cv);
   });
 }
+
+/**
+ * Saves an imported CV as a new CV in the library and makes it the open one. Nothing is ever
+ * overwritten; only CVs with no name and nothing written in them (such as the blank one a first
+ * visit creates) are dropped, as they hold nothing to lose. Returns the new id, or null when
+ * storage is full or blocked.
+ */
+export function addImportedCV(library: Library, cv: CV): string | null {
+  const id = newId();
+  if (!saveCV(id, cv)) return null;
+  // Data that cannot be read is never treated as blank.
+  const isBlank = (cid: string) => {
+    const raw = readRawCV(cid);
+    if (raw === null) return true;
+    const saved = parseRaw(raw);
+    return saved !== null && !hasContent(saved);
+  };
+  const blank = library.cvs.filter((c) => c.id !== id && !c.name && isBlank(c.id));
+  for (const c of blank) removeSavedCV(c.id);
+  library.cvs = library.cvs.filter((c) => !blank.includes(c));
+  if (!library.cvs.some((c) => c.id === id)) library.cvs.push({ id, name: '', updatedAt: Date.now(), welcomed: true });
+  library.active = id;
+  return id;
+}

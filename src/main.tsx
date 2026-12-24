@@ -18,7 +18,10 @@ async function start() {
   const root = document.getElementById('root')!;
   const route = routeFor(window.location.pathname);
   let page: ReactNode;
-  if (route.kind === 'landing' || route.kind === 'editor') {
+  if (route.kind === 'check') {
+    const { CheckPage } = await import('./site/CheckPage');
+    page = <CheckPage lang={route.lang} />;
+  } else if (route.kind === 'landing' || route.kind === 'editor') {
     const Page = route.kind === 'editor' ? (await import('./editor/Editor')).default : (await import('./landing/Landing')).default;
     page = <App kind={route.kind} lang={route.lang} Page={Page} />;
   } else {

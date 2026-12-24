@@ -1,3 +1,4 @@
+import { FileUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Lang } from '../cv/types';
 import { useI18n } from '../i18n';
@@ -10,7 +11,7 @@ export interface WelcomeAnswers {
 }
 
 /** Four optional questions for a new CV. Skipping, Escape or an empty form all just close it. */
-export function WelcomeDialog({ onDone }: { onDone: (answers: WelcomeAnswers | null) => void }) {
+export function WelcomeDialog({ onDone, onImport }: { onDone: (answers: WelcomeAnswers | null) => void; onImport: () => void }) {
   const { t, lang } = useI18n();
   const ref = useRef<HTMLDialogElement>(null);
   const [answers, setAnswers] = useState<WelcomeAnswers>({ fullName: '', email: '', headline: '', cvLanguage: lang });
@@ -30,6 +31,8 @@ export function WelcomeDialog({ onDone }: { onDone: (answers: WelcomeAnswers | n
     <label className="block text-sm font-medium text-ink">
       {label}
       <input
+        // The dialog opens on the first question, not on the import button above it.
+        autoFocus={key === 'fullName'}
         className="field-input mt-1.5"
         type={type}
         name={`welcome-${key}`}
@@ -61,6 +64,20 @@ export function WelcomeDialog({ onDone }: { onDone: (answers: WelcomeAnswers | n
         <p id="welcome-body" className="mt-2 text-sm leading-relaxed text-muted">
           {t.welcome.body}
         </p>
+        <button
+          type="button"
+          className="mt-4 flex w-full items-center gap-3 rounded-lg border border-dashed border-line px-3 py-2.5 text-left text-sm text-ink hover:bg-sunken"
+          onClick={() => {
+            onImport();
+            ref.current?.close();
+          }}
+        >
+          <FileUp className="size-5 shrink-0 text-accent-text" aria-hidden />
+          <span>
+            <span className="block font-semibold">{t.import.open}</span>
+            <span className="block text-muted">{t.welcome.importHint}</span>
+          </span>
+        </button>
         <div className="mt-5 space-y-4">
           {field('fullName', t.fields.fullName, 'text', 'name')}
           {field('email', t.fields.email, 'email', 'email')}
