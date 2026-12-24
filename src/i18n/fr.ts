@@ -42,7 +42,7 @@ export const fr: Messages = {
     how: [
       'Remplissez des étapes courtes : contact, expérience, formation, compétences et profil, puis choisissez les sections et la mise en page avant une relecture finale.',
       'Le vrai PDF se met à jour à côté du formulaire pendant que vous écrivez.',
-      'Téléchargez le PDF en A4 ou en format US Letter. Rédigez-le en français ou en anglais.',
+      'Téléchargez le PDF en A4 ou en format US Letter, ou un fichier Word si un recruteur le demande. Rédigez-le en français ou en anglais.',
     ],
     atsTitle: 'Ce que « compatible ATS » veut dire ici',
     atsBody:

@@ -40,7 +40,7 @@ export const en = {
     how: [
       'Fill in short steps: contact, experience, education, skills and summary, then choose the sections and the design and check the final review.',
       'Watch the real PDF update next to the form as you type.',
-      'Download the PDF in A4 or US Letter. Write it in English or French.',
+      'Download the PDF in A4 or US Letter, or a Word file when a recruiter asks for one. Write it in English or French.',
     ],
     atsTitle: 'What “ATS-friendly” means here',
     atsBody:
