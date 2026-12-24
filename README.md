@@ -117,7 +117,7 @@ src/
   landing/      the landing page
   i18n/         English and French interface text
   components/
-    react-bits/ third-party animation components (see licence below)
+    react-bits/ third-party animation components (see THIRD_PARTY_NOTICES.md)
 tests/
   unit/         Vitest
   e2e/          Playwright, including the pdftotext checks
@@ -133,9 +133,7 @@ tests/
 
 [MIT](LICENSE) © Ali Yara and Mohamed Sekkar.
 
-**Exception:** the folder [`src/components/react-bits/`](src/components/react-bits/) contains components from [React Bits](https://reactbits.dev) by David Haz. They are **not covered by this project’s MIT licence**; they are distributed under the MIT + Commons Clause licence included in that folder ([`LICENSE.md`](src/components/react-bits/LICENSE.md)). The CV fonts (IBM Plex Sans, Inter, Source Sans 3, Lato, Open Sans, Merriweather, Source Serif 4 and Lora) and the interface fonts, Instrument Serif and Instrument Sans, are under the SIL Open Font License.
-
-**Place names** come from [GeoNames](https://www.geonames.org), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). They are credited in the app, under the place suggestions and in the footer.
+Some parts come from other projects and keep their own licences: the components in [`src/components/react-bits/`](src/components/react-bits/) (React Bits, MIT + Commons Clause, **not** covered by this project's MIT licence), the fonts (SIL Open Font License) and the place names (GeoNames, CC BY 4.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 
@@ -156,4 +154,4 @@ tests/
 
 En ligne : [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app). Pour lancer le projet : `npm install` puis `npm run dev`.
 
-Auteurs : Ali Yara ([@aliyara290](https://github.com/aliyara290)) et Mohamed Sekkar ([@Mosugar](https://github.com/Mosugar)). Licence MIT, sauf le dossier `src/components/react-bits/` (licence MIT + Commons Clause de React Bits).
+Auteurs : Ali Yara ([@aliyara290](https://github.com/aliyara290)) et Mohamed Sekkar ([@Mosugar](https://github.com/Mosugar)). Licence MIT, sauf le dossier `src/components/react-bits/` (licence MIT + Commons Clause de React Bits) ; voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pour les composants, les polices et les noms de lieux.
