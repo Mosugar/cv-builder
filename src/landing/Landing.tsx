@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, FileUp } from 'lucide-react';
 import { Suspense, lazy, useSyncExternalStore } from 'react';
 import { AUTHORS, REPO_URL } from '../config';
 import { LangToggle, Logo, ThemeToggle } from '../components/ui/Controls';
@@ -10,7 +10,7 @@ import { hasSavedWork } from '../cv/storage';
 import { useI18n } from '../i18n';
 import type { ThemePref } from '../prefs';
 import { visibleGuides } from '../site/guides';
-import { editorPath, homePath } from '../site/routes';
+import { checkPath, editorPath, homePath } from '../site/routes';
 import { Specimen } from './Specimen';
 
 const DotGrid = lazy(() => import('../components/react-bits/DotGrid'));
@@ -131,7 +131,11 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
                   {cta}
                   <ArrowRight className="size-5" aria-hidden />
                 </a>
-                <span className="text-sm text-muted">{l.ctaHint}</span>
+                <a href={`${editorPath(lang)}?import`} className="btn-outline px-5 py-3.5 text-base" data-testid="import-start">
+                  <FileUp className="size-5" aria-hidden />
+                  {l.importCta}
+                </a>
+                <span className="basis-full text-sm text-muted">{l.ctaHint}</span>
               </div>
             </div>
 
@@ -200,6 +204,10 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
               </Reveal>
               <Reveal delay={0.08}>
                 <p className="border-l-2 border-[var(--accent)] pl-5 text-lg leading-relaxed opacity-80">{l.atsLimits}</p>
+                <a href={checkPath(lang)} className="mt-6 inline-flex items-center gap-1.5 pl-5 font-semibold underline underline-offset-4">
+                  {l.checkLink}
+                  <ArrowRight className="size-4" aria-hidden />
+                </a>
               </Reveal>
             </div>
           </div>

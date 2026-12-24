@@ -8,6 +8,7 @@ import Landing from './landing/Landing';
 import { headTags, pageMeta } from './site/meta';
 import { allRoutes, type Route } from './site/routes';
 import { StaticPage } from './site/StaticPage';
+import { CheckPage } from './site/CheckPage';
 
 export interface BuiltPage {
   /** Where to write the page, relative to dist/. */
@@ -33,6 +34,9 @@ function build(route: Route): BuiltPage {
     case 'editor':
       // The editor is drawn in the browser.
       return { ...page, file: `${route.lang}/editor.html`, noscript: MESSAGES[route.lang].site.noscript, script: true };
+    case 'check':
+      // Real content without JavaScript; the drop zone comes alive once the script runs.
+      return { ...page, file: `${route.path.slice(1)}.html`, body: renderToString(<CheckPage lang={route.lang} />), script: true };
     case 'chooser':
       return { ...page, file: 'index.html', body: renderToString(<StaticPage route={route} />) };
     case 'guide':
