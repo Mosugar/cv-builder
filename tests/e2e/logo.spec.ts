@@ -25,14 +25,14 @@ test('the logo is named "CV Builder", in the header and the footer, with the wor
   expect(await visibleLogo(page)).toEqual({ src: '/logo/wordmark-light-text.svg', width: 92, height: 30 });
 });
 
-test('on a narrow editor, only the mark shows, with visible handles in dark mode too', async ({ page }) => {
+test('on a narrow editor, only the mark shows, with light handles in dark mode', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const [theme, src] of [
-    ['light', '/logo/wordmark-dark-text.svg'],
-    ['dark', '/logo/wordmark-light-text.svg'],
+    ['light', '/logo/mark.svg'],
+    ['dark', '/logo/mark-light.svg'],
   ] as const) {
     await withTheme(page, theme, '/en/editor');
-    expect(await visibleLogo(page)).toEqual({ src, width: 31, height: 30 });
+    expect(await visibleLogo(page)).toEqual({ src, width: 32, height: 30 });
   }
 });
 
