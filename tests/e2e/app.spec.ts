@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { downloadPdf, goToStep, openEmptyEditor, pdfText, skipWelcome } from './helpers';
 
 test('landing opens the editor in one click', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./en');
   await page.getByTestId('start').click();
   await expect(page.getByRole('heading', { name: 'Contact', level: 2 })).toBeVisible();
 });
@@ -123,7 +123,7 @@ test('no request leaves the site', async ({ page, baseURL }) => {
     if (url.startsWith('data:') || url.startsWith('blob:')) return;
     if (new URL(url).origin !== origin) foreign.push(url);
   });
-  await page.goto('./');
+  await page.goto('./en');
   await page.mouse.wheel(0, 3000);
   await page.waitForTimeout(500);
   await page.getByRole('link', { name: 'Start my CV' }).first().click();
@@ -157,7 +157,7 @@ test.describe('mobile', () => {
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(page.getByLabel('Full name')).toBeVisible();
 
-    await page.goto('./');
+    await page.goto('./en');
     expect(await noOverflow()).toBe(true);
   });
 });

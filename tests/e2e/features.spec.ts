@@ -323,12 +323,12 @@ test('several CVs: create with the welcome questions, rename, duplicate, delete 
   await expect(library.getByText('Nursing jobs')).toBeVisible();
 
   // Returning visitors see "Continue my CV".
-  await page.goto('./');
+  await page.goto('./en');
   await expect(page.getByTestId('start')).toHaveText(/Continue my CV/);
 });
 
 test('a CV saved by the previous version opens with nothing lost', async ({ page }) => {
-  await page.goto('./');
+  await page.goto('./en');
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem(
@@ -349,7 +349,7 @@ test('a CV saved by the previous version opens with nothing lost', async ({ page
       }),
     );
   });
-  await page.goto('./#/editor');
+  await page.goto('./en/editor');
   await expect(page.locator('input[name=fullName]')).toHaveValue('Old Version');
   await expect(page.getByRole('dialog', { name: 'Let’s start your CV' })).toHaveCount(0);
   await expect(page.getByLabel('Address')).toHaveCount(2);
@@ -414,7 +414,7 @@ test.describe('390px screen', () => {
 
   test('every step, the CV list, the design popover and the welcome fit without horizontal scroll', async ({ page }) => {
     const noOverflow = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
-    await page.goto('./#/editor');
+    await page.goto('./en/editor');
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     expect(await noOverflow()).toBe(true);
@@ -517,9 +517,8 @@ test.describe('characters the PDF cannot show', () => {
   });
 
   test('in French, after the example warning, the second confirmation still opens', async ({ page }) => {
-    await page.goto('./#/editor');
+    await page.goto('./fr/editor');
     await page.evaluate(() => localStorage.clear());
-    await page.evaluate(() => localStorage.setItem('cv-builder:prefs', JSON.stringify({ lang: 'fr', theme: 'light' })));
     await page.reload();
     await skipWelcome(page);
     await page.getByTestId('try-example').click();

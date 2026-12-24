@@ -3,7 +3,7 @@ import { skipWelcome } from './helpers';
 
 // Keys sent with no delay, right after the previous field: no character may be lost.
 test('fast typing keeps every character', async ({ page }) => {
-  await page.goto('./#/editor');
+  await page.goto('./en/editor');
   await skipWelcome(page);
   const fields: Array<[string, string]> = [
     ['fullName', 'Priya Nandakumar'],

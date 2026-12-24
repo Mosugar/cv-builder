@@ -41,7 +41,7 @@ export async function skipWelcome(page: Page) {
 }
 
 export async function openEmptyEditor(page: Page) {
-  await page.goto('./#/editor');
+  await page.goto('./en/editor');
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await skipWelcome(page);
