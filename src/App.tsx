@@ -1,52 +1,49 @@
-import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState, type ComponentType } from 'react';
+import type { Lang } from './cv/types';
 import { I18nContext, MESSAGES } from './i18n';
-import { usePrefs } from './prefs';
+import { usePrefs, type ThemePref } from './prefs';
+import { useOldHost } from './site/oldHost';
+import { editorPath, homePath } from './site/routes';
 
-const Editor = lazy(() => import('./editor/Editor'));
-const Landing = lazy(() => import('./landing/Landing'));
+// Only needed at a former address, so it is not part of the main script.
+const MovedNotice = lazy(() => import('./site/MovedNotice').then((m) => ({ default: m.MovedNotice })));
 
-export type Route = 'landing' | 'editor';
+export type PageProps = { theme: ThemePref; setTheme: (t: ThemePref) => void };
 
-function currentRoute(): Route {
-  return window.location.hash.startsWith('#/editor') ? 'editor' : 'landing';
-}
-
-export function App() {
+/** The landing page or the editor, in the language of the address (/fr, /en/editor…). */
+export function App({ kind, lang: initialLang, Page }: { kind: 'landing' | 'editor'; lang: Lang; Page: ComponentType<PageProps> }) {
   const prefs = usePrefs();
-  const [route, setRoute] = useState<Route>(currentRoute);
+  const [lang, setLangState] = useState(initialLang);
+  const { setLang: savePref } = prefs;
 
-  useEffect(() => {
-    const onHash = () => {
-      setRoute(currentRoute());
-      window.scrollTo(0, 0);
-    };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, []);
-
-  const i18n = useMemo(
-    () => ({ lang: prefs.lang, t: MESSAGES[prefs.lang], setLang: prefs.setLang }),
-    [prefs.lang, prefs.setLang],
+  const setLang = useCallback(
+    (next: Lang) => {
+      savePref(next);
+      // Each home page is its own static page; the editor just changes its address.
+      if (kind === 'landing') return window.location.assign(homePath(next));
+      window.history.replaceState(window.history.state, '', editorPath(next) + window.location.search + window.location.hash);
+      setLangState(next);
+    },
+    [kind, savePref],
   );
 
+  const i18n = useMemo(() => ({ lang, t: MESSAGES[lang], setLang }), [lang, setLang]);
+
   useEffect(() => {
-    document.title =
-      route === 'editor'
-        ? `${i18n.t.appName} – ${i18n.t.nav.openEditor}`
-        : i18n.lang === 'fr'
-          ? 'CV Builder – des CV gratuits, privés et compatibles ATS'
-          : 'CV Builder – free, private, ATS-friendly CVs';
-  }, [route, i18n]);
+    document.documentElement.lang = lang;
+    if (kind === 'editor') document.title = MESSAGES[lang].site.editorTitle;
+  }, [kind, lang]);
+
+  const oldHost = useOldHost();
 
   return (
     <I18nContext.Provider value={i18n}>
-      <Suspense fallback={<div className="min-h-dvh bg-bg" aria-busy="true" />}>
-        {route === 'editor' ? (
-          <Editor theme={prefs.theme} setTheme={prefs.setTheme} />
-        ) : (
-          <Landing theme={prefs.theme} setTheme={prefs.setTheme} />
-        )}
-      </Suspense>
+      {oldHost ? (
+        <Suspense fallback={null}>
+          <MovedNotice />
+        </Suspense>
+      ) : null}
+      <Page theme={prefs.theme} setTheme={prefs.setTheme} />
     </I18nContext.Provider>
   );
 }

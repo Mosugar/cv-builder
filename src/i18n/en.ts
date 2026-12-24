@@ -427,6 +427,37 @@ export const en = {
     replacedNotice: 'Example loaded.',
     removedNotice: 'Example content removed. Your own text was kept.',
   },
+  site: {
+    title: 'CV Builder – free, private, ATS-friendly CVs',
+    description:
+      'Free, open source CV builder. Write your CV step by step and download a single-column PDF made of real text. No account, everything stays in your browser.',
+    editorTitle: 'Editor – CV Builder',
+    editorDescription: 'Write your CV step by step and download it as a PDF. Your data stays in your browser.',
+    noscript: 'The editor needs JavaScript. Turn it on to write your CV; everything still stays in your browser.',
+    guides: 'Guides',
+    guidesIntro: 'Practical advice, each with an example CV you can open and change.',
+    createCv: 'Create my CV',
+    home: 'Home',
+    draft: 'Draft: this page is waiting to be proofread. It is hidden from search engines until it is published.',
+    openExample: 'Open this example in the editor',
+    exampleNote: 'The example opens as a new CV in your browser. Your other CVs are kept.',
+    otherGuides: 'Other guides',
+    translation: 'Lire en français',
+    otherLanguage: 'Français',
+    notFoundTitle: 'Page not found',
+    notFoundBody: 'This address does not exist, or no longer does.',
+    backHome: 'Back to the home page',
+    moved: {
+      title: 'CV Builder has moved to cv.mohamedsekkar.com',
+      body: 'Your CVs are saved in this browser, for this address only. They will not appear at the new address by themselves.',
+      steps: [
+        'Export each CV below: you get one .json file per CV.',
+        'Open cv.mohamedsekkar.com, then in the editor open the ••• menu and choose “Import data (JSON)”.',
+      ],
+      export: (name: string) => `Export ${name}`,
+      go: 'Go to the new address',
+    },
+  },
 };
 
 export type Messages = typeof en;
