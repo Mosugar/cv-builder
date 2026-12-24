@@ -19,6 +19,9 @@ export interface PageMeta {
 
 const OG_LOCALE: Record<Lang, string> = { fr: 'fr_FR', en: 'en_US' };
 
+/** Google Search Console ownership check, on every page (the HTML file method fails: cleanUrls redirects .html). */
+const GOOGLE_SITE_VERIFICATION = '<meta name="google-site-verification" content="jPs0bf0g0jauIlJrSDAhfnNRqDcvmAwR7S_cDWL1tdg" />';
+
 /** Structured data for the app itself: free, with no ratings or reviews. */
 function webApplication(lang: Lang) {
   const t = MESSAGES[lang].site;
@@ -120,6 +123,7 @@ export function headTags(m: PageMeta): string {
     `<title>${escape(m.title)}</title>`,
     `<meta name="description" content="${escape(m.description)}" />`,
     m.noindex ? '<meta name="robots" content="noindex" />' : '',
+    GOOGLE_SITE_VERIFICATION,
     // A missing page has no address of its own to point to.
     m.path === '/404' ? '' : `<link rel="canonical" href="${url(m.path)}" />`,
     ...m.alternates.map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${url(a.path)}" />`),
