@@ -210,6 +210,8 @@ export function runChecks(cv: CV, pageCount: number | null): Check[] {
     ...cv.experience.map((e, i) => ({ step: 'experience' as const, section: 'experience' as const, entryId: e.id, field: 'description', subject: e.title.trim() || `#${i + 1}`, text: `${e.title} ${e.description}` })),
     ...cv.education.map((e, i) => ({ step: 'education' as const, section: 'education' as const, entryId: e.id, field: 'description', subject: e.degree.trim() || `#${i + 1}`, text: `${e.degree} ${e.description}` })),
     ...cv.projects.map((p, i) => ({ step: 'experience' as const, section: 'projects' as const, entryId: p.id, field: 'description', subject: p.name.trim() || `#${i + 1}`, text: `${p.role} ${p.description}` })),
+    ...cv.courses.map((co, i) => ({ step: 'education' as const, section: 'courses' as const, entryId: co.id, field: 'description', subject: co.name.trim() || `#${i + 1}`, text: `${co.name} ${co.description}` })),
+    ...cv.custom.map((e, i) => ({ step: 'sections' as const, section: 'custom' as const, entryId: e.id, field: 'description', subject: e.title.trim() || `#${i + 1}`, text: `${e.title} ${e.subtitle} ${e.description}` })),
   ];
   for (const { text, ...where } of texts) {
     const guess = guessLanguage(text);

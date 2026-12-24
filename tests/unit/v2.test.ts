@@ -182,6 +182,32 @@ describe('review checks', () => {
     expect(cv.summary).toContain('I am a developer');
   });
 
+  it('checks courses and custom section entries for text in the other language', () => {
+    const cv = emptyCV({ cvLanguage: 'fr', paper: 'A4', cvLanguageChosen: true });
+    cv.courses = [
+      { id: 'c1', name: 'Web design', institution: 'OpenClassrooms', date: { year: '2024', month: '' }, description: 'I learned the basics of the design of pages for the web and mobile.' },
+      { id: 'c2', name: '', institution: '', date: { year: '', month: '' }, description: 'J’ai appris les bases de la conception des pages pour le web.' },
+    ];
+    cv.customSections = [{ id: 's1', title: 'Bénévolat' }];
+    cv.custom = [
+      {
+        id: 'v1',
+        sectionId: 's1',
+        title: 'Volunteer',
+        subtitle: 'Food bank',
+        description: 'I helped with the delivery of food to the families in the town.',
+        start: { year: '2023', month: '' },
+        end: { year: '2024', month: '' },
+        current: false,
+      },
+    ];
+    const mixed = runChecks(cv, 1).filter((c) => c.id === 'mixedLanguage');
+    expect(mixed).toEqual([
+      expect.objectContaining({ step: 'education', section: 'courses', entryId: 'c1', field: 'description', subject: 'Web design' }),
+      expect.objectContaining({ step: 'sections', section: 'custom', entryId: 'v1', field: 'description', subject: 'Volunteer' }),
+    ]);
+  });
+
   it('warns about a name without capitals and identical language levels', () => {
     const cv = emptyCV();
     cv.contact.fullName = 'ana lopez';
