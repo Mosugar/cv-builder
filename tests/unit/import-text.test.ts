@@ -51,6 +51,10 @@ describe('contact details', () => {
     expect(placeConfidence('44000 Nantes')).toBe('sure');
     expect(placeConfidence('Austin, TX')).toBe('maybe');
     expect(placeConfidence('Product Designer')).toBeNull();
+    // Regions, with or without accents and hyphens.
+    for (const region of ['Île-de-France', 'Ile de France', 'ile-de-france', 'Paris, Île-de-France', 'Lyon, Auvergne Rhone Alpes']) {
+      expect(placeConfidence(region), region).toBe('sure');
+    }
   });
 });
 
