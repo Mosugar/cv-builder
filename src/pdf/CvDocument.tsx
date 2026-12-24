@@ -1,12 +1,11 @@
 import { Document, Image, Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { ReactNode } from 'react';
-import { sectionOrder } from '../cv/defaults';
 import { safeDesign } from '../cv/design';
-import { CV_HEADINGS, formatDate, formatLanguage, formatRange, joinParts, toBullets } from '../cv/format';
-import { displayUrl, isAllowedHref, linkItem, mailtoHref, telHref, webHref, type LinkItem } from '../cv/links';
-import type { CV, Design, SectionId } from '../cv/types';
+import { isAllowedHref, type LinkItem } from '../cv/links';
+import { cvOutline, documentTitle, tidy, type OutlineSection as OutlineSectionData } from '../cv/outline';
+import type { CV, Design } from '../cv/types';
 import { fontStack } from './fonts';
-import { contentWidth, fitSize, packItems, packLines, tidy } from './metrics';
+import { contentWidth, fitSize, packItems, packLines } from './metrics';
 
 const INK = '#111111';
 const MUTED = '#444444';
@@ -89,7 +88,7 @@ interface EntryProps {
   date: string;
   /** Plain lines shown before the bullets, such as the technologies of a project. */
   extra?: string;
-  description: string;
+  bullets: string[];
 }
 
 /**
@@ -97,8 +96,7 @@ interface EntryProps {
  * always finds the date right after the entry it belongs to. The header and first bullet are
  * kept together so an entry never starts alone at the bottom of a page.
  */
-function Entry({ s, title, sub, link, date, extra, description }: EntryProps) {
-  const bullets = toBullets(description);
+function Entry({ s, title, sub, link, date, extra, bullets }: EntryProps) {
   return (
     <View style={s.entry}>
       <View wrap={false}>
@@ -149,28 +147,7 @@ function Section({ s, title, children }: { s: Styles; title: string; children: R
   );
 }
 
-const filled = (...values: string[]) => values.some((v) => v.trim() !== '');
-
-type ContactItem = LinkItem;
-
-/** Email, phone, city and links, in that order, with their link targets. */
-function contactItems(cv: CV): ContactItem[] {
-  const c = cv.contact;
-  const items: ContactItem[] = [];
-  const email = tidy(c.email);
-  if (email) items.push({ text: email, prefix: '', href: mailtoHref(email) });
-  const phone = tidy(c.phone);
-  if (phone) items.push({ text: phone, prefix: '', href: telHref(phone) });
-  const location = tidy(c.location);
-  if (location) items.push({ text: location, prefix: '', href: null });
-  for (const link of cv.links) {
-    const item = linkItem({ ...link, url: tidy(link.url), label: tidy(link.label) });
-    if (item) items.push(item);
-  }
-  return items;
-}
-
-function ContactLine({ s, items, size }: { s: Styles; items: ContactItem[]; size: number }) {
+function ContactLine({ s, items, size }: { s: Styles; items: LinkItem[]; size: number }) {
   return (
     <Text style={[s.contact, { fontSize: size }]}>
       {items.map((item, i) => (
@@ -190,160 +167,46 @@ function ContactLine({ s, items, size }: { s: Styles; items: ContactItem[]; size
   );
 }
 
+function OutlineSection({ s, section, width, d }: { s: Styles; section: OutlineSectionData; width: number; d: Design }) {
+  return (
+    <Section s={s} title={section.title}>
+      {section.kind === 'paragraphs'
+        ? section.paragraphs.map((para, i) => (
+            <Text key={i} style={s.paragraph}>
+              {para}
+            </Text>
+          ))
+        : section.kind === 'items'
+          ? <PackedLines lines={packLines(section.items, ' · ', width, d.bodySize, d.font)} />
+          : section.entries.map((e) => (
+              <Entry key={e.id} s={s} title={e.title} sub={e.sub} link={e.link} date={e.date} extra={e.extra} bullets={e.bullets} />
+            ))}
+    </Section>
+  );
+}
+
 export function CvDocument({ cv }: { cv: CV }) {
-  const lang = cv.settings.cvLanguage;
-  const h = CV_HEADINGS[lang];
+  const outline = cvOutline(cv);
   const d = safeDesign(cv.design);
   const s = makeStyles(d);
-  const c = cv.contact;
   const width = contentWidth(cv.settings.paper, d.margin);
   const photo = cv.photo;
   const headerWidth = photo ? width - PHOTO_SIZE - PHOTO_GAP : width;
   const contactSize = d.bodySize * 0.95;
-  const contactLines = packItems(contactItems(cv), ' | ', headerWidth, contactSize, d.font);
-  const hidden = new Set(cv.layout.hidden);
-
-  const render = (id: SectionId): ReactNode => {
-    if (hidden.has(id)) return null;
-    switch (id) {
-      case 'summary': {
-        const paragraphs = cv.summary.split(/\r?\n/).map(tidy).filter(Boolean);
-        return paragraphs.length ? (
-          <Section key={id} s={s} title={h.summary}>
-            {paragraphs.map((para, i) => (
-              <Text key={i} style={s.paragraph}>
-                {para}
-              </Text>
-            ))}
-          </Section>
-        ) : null;
-      }
-      case 'experience': {
-        const list = cv.experience.filter((e) => filled(e.title, e.employer, e.city, e.description, e.start.year));
-        return list.length ? (
-          <Section key={id} s={s} title={h.experience}>
-            {list.map((e) => (
-              <Entry
-                key={e.id}
-                s={s}
-                title={e.title.trim()}
-                sub={joinParts([e.employer, e.city], ', ')}
-                date={formatRange(e, lang)}
-                description={e.description}
-              />
-            ))}
-          </Section>
-        ) : null;
-      }
-      case 'projects': {
-        const list = cv.projects.filter((p) => filled(p.name, p.role, p.url, p.technologies, p.description));
-        return list.length ? (
-          <Section key={id} s={s} title={h.projects}>
-            {list.map((p) => {
-              const href = webHref(p.url);
-              const link = p.url.trim() ? { text: href ? displayUrl(p.url) : tidy(p.url), prefix: '', href } : null;
-              return (
-                <Entry
-                  key={p.id}
-                  s={s}
-                  title={p.name.trim()}
-                  sub={p.role.trim()}
-                  link={link}
-                  date={formatRange(p, lang)}
-                  // French puts a space before the colon.
-                  extra={p.technologies.trim() ? `${h.technologies}${lang === 'fr' ? ' : ' : ': '}${tidy(p.technologies)}` : ''}
-                  description={p.description}
-                />
-              );
-            })}
-          </Section>
-        ) : null;
-      }
-      case 'education': {
-        const list = cv.education.filter((e) => filled(e.degree, e.school, e.city, e.description, e.start.year));
-        return list.length ? (
-          <Section key={id} s={s} title={h.education}>
-            {list.map((e) => (
-              <Entry
-                key={e.id}
-                s={s}
-                title={e.degree.trim()}
-                sub={joinParts([e.school, e.city], ', ')}
-                date={formatRange(e, lang)}
-                description={e.description}
-              />
-            ))}
-          </Section>
-        ) : null;
-      }
-      case 'skills': {
-        const skills = cv.skills.map((x) => tidy(x.name)).filter(Boolean);
-        return skills.length ? (
-          <Section key={id} s={s} title={h.skills}>
-            <PackedLines lines={packLines(skills, ' · ', width, d.bodySize, d.font)} />
-          </Section>
-        ) : null;
-      }
-      case 'languages': {
-        const languages = cv.languages.filter((l) => l.name.trim()).map((l) => formatLanguage(tidy(l.name), l.level, lang));
-        return languages.length ? (
-          <Section key={id} s={s} title={h.languages}>
-            <PackedLines lines={packLines(languages, ' · ', width, d.bodySize, d.font)} />
-          </Section>
-        ) : null;
-      }
-      case 'courses': {
-        const list = cv.courses.filter((x) => filled(x.name, x.institution, x.description));
-        return list.length ? (
-          <Section key={id} s={s} title={h.courses}>
-            {list.map((x) => (
-              <Entry
-                key={x.id}
-                s={s}
-                title={x.name.trim()}
-                sub={x.institution.trim()}
-                date={formatDate(x.date, lang)}
-                description={x.description}
-              />
-            ))}
-          </Section>
-        ) : null;
-      }
-      default: {
-        const sectionId = id.slice('custom:'.length);
-        const section = cv.customSections.find((x) => x.id === sectionId);
-        const list = cv.custom.filter((e) => e.sectionId === sectionId && filled(e.title, e.subtitle, e.description, e.start.year));
-        if (!section || list.length === 0) return null;
-        return (
-          <Section key={id} s={s} title={tidy(section.title) || h.other}>
-            {list.map((e) => (
-              <Entry
-                key={e.id}
-                s={s}
-                title={e.title.trim()}
-                sub={e.subtitle.trim()}
-                date={formatRange(e, lang)}
-                description={e.description}
-              />
-            ))}
-          </Section>
-        );
-      }
-    }
-  };
+  const contactLines = packItems(outline.contact, ' | ', headerWidth, contactSize, d.font);
 
   return (
     <Document
-      title={c.fullName.trim() ? `CV – ${c.fullName.trim()}` : 'CV'}
-      author={c.fullName.trim() || undefined}
+      title={documentTitle(cv)}
+      author={outline.name ? cv.contact.fullName.trim() : undefined}
       creator="CV Builder"
-      language={lang === 'fr' ? 'fr-FR' : 'en'}
+      language={outline.lang === 'fr' ? 'fr-FR' : 'en'}
     >
       <Page size={cv.settings.paper} style={s.page}>
         <View style={s.header}>
           <View style={s.headerText}>
-            {c.fullName.trim() ? <Text style={s.name}>{tidy(c.fullName)}</Text> : null}
-            {c.headline.trim() ? <Text style={s.headline}>{tidy(c.headline)}</Text> : null}
+            {outline.name ? <Text style={s.name}>{outline.name}</Text> : null}
+            {outline.headline ? <Text style={s.headline}>{outline.headline}</Text> : null}
             {contactLines.length > 0 && (
               <View style={s.contactBlock}>
                 {contactLines.map((line, i) => (
@@ -362,7 +225,9 @@ export function CvDocument({ cv }: { cv: CV }) {
             <Image src={photo.data} style={[s.photo, { borderRadius: photo.shape === 'round' ? PHOTO_SIZE / 2 : 4 }]} />
           ) : null}
         </View>
-        {sectionOrder(cv).map(render)}
+        {outline.sections.map((section) => (
+          <OutlineSection key={section.id} s={s} section={section} width={width} d={d} />
+        ))}
       </Page>
     </Document>
   );

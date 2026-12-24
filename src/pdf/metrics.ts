@@ -18,10 +18,7 @@ export function contentWidth(paper: Paper, margin = PAGE_MARGIN_X): number {
   return PAGE_WIDTH[paper] - margin * 2;
 }
 
-/** Collapses runs of spaces and tabs. Double spaces make the PDF engine break lines with a hyphen. */
-export function tidy(text: string): string {
-  return text.replace(/[ \t\u00a0]+/g, ' ').trim();
-}
+export { tidy } from '../cv/outline';
 
 /**
  * Packs items into lines joined by a separator, so that a line never wraps in the middle of
