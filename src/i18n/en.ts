@@ -448,11 +448,11 @@ export const en = {
     notFoundBody: 'This address does not exist, or no longer does.',
     backHome: 'Back to the home page',
     moved: {
-      title: 'CV Builder has moved to cv.mohamedsekkar.com',
+      title: 'CV Builder has moved to cv-ats-gratuit.vercel.app',
       body: 'Your CVs are saved in this browser, for this address only. They will not appear at the new address by themselves.',
       steps: [
         'Export each CV below: you get one .json file per CV.',
-        'Open cv.mohamedsekkar.com, then in the editor open the ••• menu and choose “Import data (JSON)”.',
+        'Open cv-ats-gratuit.vercel.app, then in the editor open the ••• menu and choose “Import data (JSON)”.',
       ],
       export: (name: string) => `Export ${name}`,
       go: 'Go to the new address',

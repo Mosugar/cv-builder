@@ -40,7 +40,7 @@ li { border: 1.5px solid #16140f; border-radius: 999px; padding: 7px 16px; font-
   <div class="logo"><svg viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#16140f"/><path d="M9 8h10l5 5v11H9z" fill="#f3f0e8"/><path d="M12 15h9M12 18.5h9M12 22h6" stroke="#c93f1b" stroke-width="1.8" stroke-linecap="round"/></svg>CV Builder</div>
   <h1>${COPY[lang].title}</h1>
   <ul>${COPY[lang].points.map((p) => `<li>${p}</li>`).join('')}</ul>
-  <p class="url">cv.mohamedsekkar.com</p>
+  <p class="url">cv-ats-gratuit.vercel.app</p>
 </div>
 <div class="sheet">
   <b class="n">${lang === 'fr' ? 'Élise Garnier' : 'Jordan Ellis'}</b>

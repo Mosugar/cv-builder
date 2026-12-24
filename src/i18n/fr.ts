@@ -452,11 +452,11 @@ export const fr: Messages = {
     notFoundBody: 'Cette adresse n’existe pas, ou plus.',
     backHome: 'Retour à l’accueil',
     moved: {
-      title: 'CV Builder a déménagé sur cv.mohamedsekkar.com',
+      title: 'CV Builder a déménagé sur cv-ats-gratuit.vercel.app',
       body: 'Vos CV sont enregistrés dans ce navigateur, pour cette adresse uniquement. Ils n’apparaîtront pas tout seuls à la nouvelle adresse.',
       steps: [
         'Exportez chaque CV ci-dessous : vous obtenez un fichier .json par CV.',
-        'Ouvrez cv.mohamedsekkar.com, puis dans l’éditeur ouvrez le menu ••• et choisissez « Importer des données (JSON) ».',
+        'Ouvrez cv-ats-gratuit.vercel.app, puis dans l’éditeur ouvrez le menu ••• et choisissez « Importer des données (JSON) ».',
       ],
       export: (name) => `Exporter ${name}`,
       go: 'Aller à la nouvelle adresse',
