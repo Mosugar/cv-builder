@@ -318,3 +318,23 @@ export function wordEn(): Buffer {
     p(run('Shows free bikes in real time'), { list: true }),
   ]);
 }
+
+/** Word styles only, no direct bold: the name in Heading 1, sections in Heading 2, jobs in Heading 3. */
+export function wordHeadingLevels(): Buffer {
+  return docx('', [
+    p(run('Lou Fictive'), { style: 'Heading1' }),
+    p(run('lou.fictive@example.com | Nantes, France')),
+    p(run('Expérience'), { style: 'Heading2' }),
+    p(run('Libraire'), { style: 'Heading3' }),
+    p(run('Librairie Fictive, Nantes')),
+    p(run('2020 – 2024')),
+    p(run('Conseil aux clients'), { list: true }),
+    p(run('Vendeur'), { style: 'Heading3' }),
+    p(run('Magasin Exemple, Rennes')),
+    p(run('2018 – 2020')),
+    p(run('Formation'), { style: 'Heading2' }),
+    p(run('Licence Lettres'), { style: 'Heading3' }),
+    p(run('Université Fictive, Nantes')),
+    p(run('2015 – 2018')),
+  ]);
+}
