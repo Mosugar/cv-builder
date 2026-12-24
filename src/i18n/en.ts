@@ -428,7 +428,7 @@ export const en = {
     removedNotice: 'Example content removed. Your own text was kept.',
   },
   site: {
-    title: 'CV Builder – free, private, ATS-friendly CVs',
+    title: 'Free ATS-friendly CV builder, no sign-up',
     description:
       'Free, open source CV builder. Write your CV step by step and download a single-column PDF made of real text. No account, everything stays in your browser.',
     editorTitle: 'Editor – CV Builder',

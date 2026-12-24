@@ -87,6 +87,28 @@ test.describe('static HTML, read without JavaScript', () => {
     expect(descriptions.size).toBe(PAGES.length);
   });
 
+  test('the home pages have their own titles, also used for social previews', async ({ browser }) => {
+    const titles: Record<string, string> = {
+      '/fr': 'Créer un CV gratuit compatible ATS, sans inscription',
+      '/en': 'Free ATS-friendly CV builder, no sign-up',
+    };
+    for (const [path, title] of Object.entries(titles)) {
+      const h = await read(browser, path);
+      expect(h.title, path).toBe(title);
+      await expect(h.page.locator('meta[property="og:title"]')).toHaveAttribute('content', title);
+      await h.page.context().close();
+    }
+  });
+
+  test('the Google Search Console tag is in the built HTML, exactly as given', async ({ request }) => {
+    const tag = '<meta name="google-site-verification" content="jPs0bf0g0jauIlJrSDAhfnNRqDcvmAwR7S_cDWL1tdg" />';
+    for (const path of ['/', '/fr', '/en']) {
+      const html = await (await request.get(`.${path}`)).text();
+      expect(html.split(tag).length - 1, path).toBe(1);
+      expect(html.indexOf(tag), path).toBeLessThan(html.indexOf('</head>'));
+    }
+  });
+
   test('hreflang links only real translations, both ways', async ({ browser }) => {
     const sets: Record<string, string[]> = {};
     for (const path of PAGES) {
