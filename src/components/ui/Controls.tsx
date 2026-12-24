@@ -16,13 +16,13 @@ export function Logo({ className = '', compact = false }: { className?: string; 
   return (
     <span role="img" aria-label={t.appName} className={`inline-flex shrink-0 ${className}`}>
       <span className={compact ? 'max-[420px]:hidden' : ''}>
-        <img src="/logo/wordmark-dark-text.svg" alt="" {...WORDMARK} className="block dark:hidden" />
-        <img src="/logo/wordmark-light-text.svg" alt="" {...WORDMARK} className="hidden dark:block" />
+        <img src="/logo/wordmark-dark-text.svg" alt="" {...WORDMARK} className="block max-w-none dark:hidden" />
+        <img src="/logo/wordmark-light-text.svg" alt="" {...WORDMARK} className="hidden max-w-none dark:block" />
       </span>
       {compact ? (
         <span className="hidden max-[420px]:block">
-          <img src="/logo/mark.svg" alt="" {...MARK} className="block dark:hidden" />
-          <img src="/logo/mark-light.svg" alt="" {...MARK} className="hidden dark:block" />
+          <img src="/logo/mark.svg" alt="" {...MARK} className="block max-w-none dark:hidden" />
+          <img src="/logo/mark-light.svg" alt="" {...MARK} className="hidden max-w-none dark:block" />
         </span>
       ) : null}
     </span>
