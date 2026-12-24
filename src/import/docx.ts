@@ -85,7 +85,8 @@ interface Paragraph {
   boldChars: number;
   chars: number;
   size: number;
-  heading: boolean;
+  /** 0 for a title style, 1 for Heading 1 and so on; null for any other paragraph. */
+  level: number | null;
   bullet: boolean;
 }
 
@@ -122,7 +123,7 @@ export function paragraphs(xml: string): Paragraph[] {
         if (close) {
           const done = stack.pop();
           if (done) out.push(done);
-        } else if (!selfClose) stack.push({ text: '', boldChars: 0, chars: 0, size: 0, heading: false, bullet: false });
+        } else if (!selfClose) stack.push({ text: '', boldChars: 0, chars: 0, size: 0, level: null, bullet: false });
         break;
       case 'w:t':
         inText = !close && !selfClose;
@@ -153,9 +154,11 @@ export function paragraphs(xml: string): Paragraph[] {
       case 'w:noBreakHyphen':
         if (p) p.text += '-';
         break;
-      case 'w:pStyle':
-        if (p && /w:val="(?:Heading|Titre|Title|Titl|berschrift)/i.test(attrs)) p.heading = true;
+      case 'w:pStyle': {
+        const style = /w:val="(?:Heading|Titre|Title|Titl|berschrift)(\d*)"/i.exec(attrs);
+        if (p && style) p.level = Number(style[1] || 0);
         break;
+      }
       case 'w:numPr':
         if (p && !close) p.bullet = true;
         break;
@@ -172,15 +175,31 @@ function partOrder(name: string): number {
   return 2;
 }
 
+/**
+ * The heading level that marks sections: the highest one used at least twice. A name set in
+ * Heading 1 is used once; entries set in a lower level than their sections are not sections.
+ */
+function sectionLevel(all: Paragraph[]): number | null {
+  const counts = new Map<number, number>();
+  for (const p of all) if (p.level) counts.set(p.level, (counts.get(p.level) ?? 0) + 1);
+  const used = [...counts].filter(([, n]) => n >= 2).map(([level]) => level);
+  return used.length ? Math.min(...used) : null;
+}
+
 /** Reads a .docx file: headers first (contact details often sit there), then the body, then footers. */
 export async function extractDocx(bytes: Uint8Array): Promise<Extracted> {
   const entries = zipEntries(bytes);
   if (!entries.some((e) => e.name === 'word/document.xml')) throw new ImportError('wrongType');
   const parts = entries.filter((e) => XML_PARTS.test(e.name)).sort((p, q) => partOrder(p.name) - partOrder(q.name) || p.name.localeCompare(q.name));
+  const read: Paragraph[][] = [];
+  for (const part of parts) read.push(paragraphs(await readEntry(bytes, part)));
+  const top = sectionLevel(read.flat());
   const lines: Line[] = [];
   let gap = false;
-  for (const part of parts) {
-    for (const p of paragraphs(await readEntry(bytes, part))) {
+  for (const list of read) {
+    for (const p of list) {
+      // A heading below the section level is an entry title, which Word styles show in bold.
+      const below = p.level !== null && p.level > 0 && top !== null && p.level > top;
       const pieces = p.text.split('\n').map((s) => s.replace(/[ \u00a0]+/g, ' ').replace(/ ?\t ?/g, '\t').trim());
       if (pieces.every((s) => !s)) {
         gap = true;
@@ -191,13 +210,13 @@ export async function extractDocx(bytes: Uint8Array): Promise<Extracted> {
         lines.push({
           text,
           size: p.size,
-          bold: p.chars > 0 && p.boldChars / p.chars >= 0.6,
+          bold: below || (p.chars > 0 && p.boldChars / p.chars >= 0.6),
           x: 0,
           right: 0,
           page: 1,
           breakBefore: gap,
           full: false,
-          heading: p.heading,
+          heading: p.level !== null && !below,
           bullet: p.bullet,
         });
         gap = false;

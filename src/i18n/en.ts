@@ -40,7 +40,7 @@ export const en = {
     how: [
       'Fill in short steps: contact, experience, education, skills and summary, then choose the sections and the design and check the final review.',
       'Watch the real PDF update next to the form as you type.',
-      'Download the PDF in A4 or US Letter. Write it in English or French.',
+      'Download the PDF in A4 or US Letter, or a Word file when a recruiter asks for one. Write it in English or French.',
     ],
     atsTitle: 'What “ATS-friendly” means here',
     atsBody:
@@ -78,6 +78,14 @@ export const en = {
     downloaded: 'Your PDF has been downloaded.',
     downloadedEmpty: 'Your CV is empty, so the PDF is a blank page. Fill in at least your name first.',
     downloadFailed: 'The PDF could not be created. Please try again.',
+    moreFormats: 'Other formats',
+    formatsNote: 'PDF suits most applications. Choose Word only when a recruiter or a website asks for it.',
+    downloadWord: 'Word (.docx)',
+    wordFontNote: (font: string) => `In Word, the text uses ${font}: the fonts of this site are not installed on the recruiter’s computer.`,
+    downloadingWord: 'Preparing Word file…',
+    downloadedWord: 'Your Word file has been downloaded.',
+    downloadedEmptyWord: 'Your CV is empty, so the Word file is blank. Fill in at least your name first.',
+    downloadWordFailed: 'The Word file could not be created. Your CV has not changed. Please try again.',
     starPrompt: 'Found it useful? A star on GitHub helps others find it.',
     starLink: 'Star on GitHub',
     saving: 'Saving…',

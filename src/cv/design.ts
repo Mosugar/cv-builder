@@ -23,6 +23,11 @@ export const FONTS: Array<{ id: FontId; name: string; serif: boolean }> = [
   { id: 'lora', name: 'Lora', serif: true },
 ];
 
+/** The web fonts are not on the reader's computer: a Word file uses Arial or Georgia instead. */
+export function wordFont(font: FontId): 'Arial' | 'Georgia' {
+  return FONTS.find((f) => f.id === font)?.serif ? 'Georgia' : 'Arial';
+}
+
 /** Eight colours for the name, titles and lines. All pass 4.5:1 on white. */
 export const PRESETS: Array<{ id: string; color: string }> = [
   { id: 'black', color: BLACK },

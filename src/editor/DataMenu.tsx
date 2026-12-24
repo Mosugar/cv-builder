@@ -1,6 +1,7 @@
 import { Download, FileUp, MoreHorizontal, Sparkles, Trash2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useId, useRef, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n';
+import { useMenu } from './useMenu';
 
 interface Props {
   onExport: () => void;
@@ -18,39 +19,8 @@ export function DataMenu({ onExport, onImport, onExample, onClear, extra }: Prop
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setOpen(false);
-        button.current?.focus();
-        return;
-      }
-      // Arrow keys, Home and End move between the menu's buttons.
-      const items = Array.from(root.current?.querySelectorAll<HTMLElement>('[data-item]') ?? []);
-      const current = items.indexOf(document.activeElement as HTMLElement);
-      const moves: Record<string, number> = {
-        ArrowDown: (current + 1) % items.length,
-        ArrowUp: (current - 1 + items.length) % items.length,
-        Home: 0,
-        End: items.length - 1,
-      };
-      if (e.key in moves && items.length) {
-        e.preventDefault();
-        items[moves[e.key]!]?.focus();
-      }
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    root.current?.querySelector<HTMLElement>('[data-item]')?.focus();
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  const close = useCallback(() => setOpen(false), []);
+  useMenu(open, close, root, button);
 
   const run = (fn: () => void) => () => {
     setOpen(false);

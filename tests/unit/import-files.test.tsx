@@ -204,6 +204,18 @@ describe('fictional CVs', () => {
     expect(r.draft.unplaced).toEqual([]);
     expect(lostWords(r)).toEqual([]);
   });
+  it('a Word file with entries in a lower heading level than their sections', async () => {
+    const r = await word(F.wordHeadingLevels());
+    const { cv } = r.draft;
+    expect(cv.contact.fullName).toBe('Lou Fictive');
+    expect(cv.customSections).toEqual([]);
+    expect(titles(r.draft)).toEqual([
+      ['Libraire', 'Librairie Fictive', 'Nantes'],
+      ['Vendeur', 'Magasin Exemple', 'Rennes'],
+    ]);
+    expect(cv.education.map((e) => [e.degree, e.school, e.city])).toEqual([['Licence Lettres', 'Université Fictive', 'Nantes']]);
+    expect(r.draft.unplaced).toEqual([]);
+  });
 });
 
 describe('text that fits nowhere', () => {
