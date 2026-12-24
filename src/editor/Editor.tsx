@@ -9,6 +9,7 @@ import { exampleLeftovers, hasOwnContent, removeExampleContent, type ExampleFiel
 import { FocusContext, fieldSelector, type FocusRequest } from './focus';
 import { parseCVJson, toCVFile } from '../cv/schema';
 import {
+  addImportedCV,
   clearSavedCV,
   loadCV,
   loadLibrary,
@@ -31,6 +32,7 @@ import { homePath } from '../site/routes';
 import { countPdfPages } from '../pdf/pageCount';
 import { loadRenderer, usePdf } from './usePdf';
 import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
+import { ImportDialog } from './ImportDialog';
 import { DataMenu } from './DataMenu';
 import { ColorPopover, type ColorPick } from './ColorPopover';
 import { LibraryDialog, type LibraryItem } from './LibraryDialog';
@@ -116,6 +118,9 @@ interface LibraryApi {
   rename: (id: string, name: string) => void;
   remove: (id: string) => void;
   markWelcomed: () => void;
+  /** Opens "Import my old CV"; while it is open, the welcome questions wait. */
+  openImport: () => void;
+  importing: boolean;
   /** The open CV registers a function that saves pending changes before switching. */
   registerFlush: (flush: () => void) => void;
 }
@@ -376,7 +381,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
     showToast({ message: (m) => m.design.resetDone, action: { label: (m) => m.editor.undo, onClick: () => dispatch({ type: 'undo' }) }, duration: 10000 });
   };
 
-  const showWelcome = library.meta?.welcomed === false && !hasContent(cv);
+  const showWelcome = library.meta?.welcomed === false && !hasContent(cv) && !library.importing;
   const finishWelcome = (answers: WelcomeAnswers | null) => {
     library.markWelcomed();
     if (!answers) return;
@@ -706,8 +711,12 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
         onDuplicate={library.duplicate}
         onRename={library.rename}
         onDelete={library.remove}
+        onImport={() => {
+          setLibraryOpen(false);
+          library.openImport();
+        }}
       />
-      {showWelcome ? <WelcomeDialog onDone={finishWelcome} /> : null}
+      {showWelcome ? <WelcomeDialog onDone={finishWelcome} onImport={library.openImport} /> : null}
     </div>
   );
 }
@@ -745,6 +754,9 @@ function withRequestedExample(library: Library): Library {
   return updated;
 }
 
+/** "?import", from the home pages: the editor opens with "Import my old CV". */
+const requestedImport = () => new URLSearchParams(window.location.search).has('import');
+
 interface Deleted {
   meta: CvMeta;
   raw: string | null;
@@ -757,6 +769,16 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   const { t, lang } = useI18n();
   const [library, setLibrary] = useState<Library>(() => withRequestedExample(initialLibrary()));
   const [notice, setNotice] = useState<ToastData | null>(null);
+  const [importing, setImporting] = useState(requestedImport);
+
+  // The address is cleaned, so a reload does not open it again.
+  useEffect(() => {
+    if (!requestedImport()) return;
+    const params = new URLSearchParams(window.location.search);
+    params.delete('import');
+    const query = params.toString();
+    window.history.replaceState(window.history.state, '', window.location.pathname + (query ? `?${query}` : '') + window.location.hash);
+  }, []);
   const flush = useRef<() => void>(() => {});
   const noticeId = useRef(0);
 
@@ -830,14 +852,25 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
         const meta = lib.cvs.find((c) => c.id === lib.active);
         if (meta) meta.welcomed = true;
       }),
+    openImport: () => setImporting(true),
+    importing,
     registerFlush: (fn) => {
       flush.current = fn;
     },
   };
 
+  const importCv = (cv: CV) => {
+    setImporting(false);
+    update((lib) => {
+      if (addImportedCV(lib, cv)) notify({ message: (m) => m.import.created, duration: 10000 });
+      else notify({ message: (m) => m.import.saveFailed, tone: 'error', duration: 10000 });
+    });
+  };
+
   return (
     <>
       <CvEditor key={library.active} id={library.active} theme={theme} setTheme={setTheme} library={api} />
+      <ImportDialog open={importing} onClose={() => setImporting(false)} onCreate={importCv} />
       <Toast toast={notice} onClose={() => setNotice(null)} />
     </>
   );
