@@ -1,10 +1,11 @@
 import { ArrowDown, ArrowUp, ChevronDown, Plus, Trash2 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { newId, sectionOrder } from '../../cv/defaults';
 import { formatRange, joinParts } from '../../cv/format';
 import type { BuiltInSection, CV, SectionId } from '../../cv/types';
 import { MESSAGES, useI18n } from '../../i18n';
 import { EntryList } from '../EntryList';
+import { FocusContext } from '../focus';
 import { TextArea, TextField } from '../fields';
 import type { CvDispatch } from '../useCv';
 import { DateRangeFields } from './DateRangeFields';
@@ -83,7 +84,11 @@ export function SectionsStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch })
   const { t } = useI18n();
   const order = sectionOrder(cv);
   const hidden = new Set(cv.layout.hidden);
-  const [open, setOpen] = useState<string | null>(null);
+  const focus = useContext(FocusContext);
+  // Arriving from a link to an entry of a custom section opens that section.
+  const [open, setOpen] = useState<string | null>(() =>
+    focus?.section === 'custom' ? (cv.custom.find((e) => e.id === focus.entryId)?.sectionId ?? null) : null,
+  );
   const [justAdded, setJustAdded] = useState<string | null>(null);
   // New sections are named in the CV's language, since the title appears on the CV.
   const suggestions = MESSAGES[cv.settings.cvLanguage].layout.suggestions;
