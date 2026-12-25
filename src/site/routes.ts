@@ -7,6 +7,7 @@ export type Route =
   | { kind: 'editor'; lang: Lang; path: string }
   | { kind: 'check'; lang: Lang; path: string }
   | { kind: 'guide'; lang: Lang; path: string; guide: GuideId }
+  | { kind: 'privacy'; lang: Lang; path: string }
   | { kind: 'notFound'; path: string };
 
 export const LANGS: Lang[] = ['fr', 'en'];
@@ -15,6 +16,7 @@ export const homePath = (lang: Lang) => `/${lang}`;
 export const editorPath = (lang: Lang) => `/${lang}/editor`;
 /** "See what software reads in your CV", named as people search for it in each language. */
 export const checkPath = (lang: Lang) => (lang === 'fr' ? '/fr/tester-cv-ats' : '/en/ats-cv-check');
+export const privacyPath = (lang: Lang) => (lang === 'fr' ? '/fr/confidentialite' : '/en/privacy');
 
 /** Every page built as static HTML, in the order of the sitemap. */
 export function allRoutes(): Route[] {
@@ -24,6 +26,7 @@ export function allRoutes(): Route[] {
     ...LANGS.map((lang): Route => ({ kind: 'editor', lang, path: editorPath(lang) })),
     ...LANGS.map((lang): Route => ({ kind: 'check', lang, path: checkPath(lang) })),
     ...GUIDE_LIST.map((g): Route => ({ kind: 'guide', lang: g.lang, path: g.path, guide: g.id })),
+    ...LANGS.map((lang): Route => ({ kind: 'privacy', lang, path: privacyPath(lang) })),
   ];
 }
 

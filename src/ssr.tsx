@@ -40,6 +40,7 @@ function build(route: Route): BuiltPage {
     case 'chooser':
       return { ...page, file: 'index.html', body: renderToString(<StaticPage route={route} />) };
     case 'guide':
+    case 'privacy':
       return { ...page, file: `${route.path.slice(1)}.html`, body: renderToString(<StaticPage route={route} />) };
     case 'notFound':
       return { ...page, file: '404.html', body: renderToString(<StaticPage route={route} />) };

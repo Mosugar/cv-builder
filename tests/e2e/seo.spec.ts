@@ -17,8 +17,10 @@ const PAGES = [
   '/fr/cv-etudiant-sans-experience',
   '/fr/cv-ats',
   '/en/ats-friendly-resume',
+  '/fr/confidentialite',
+  '/en/privacy',
 ];
-const GUIDES = PAGES.slice(7);
+const GUIDES = PAGES.slice(7, 11);
 const NOINDEX = ['/fr/editor', '/en/editor'];
 
 interface Head {

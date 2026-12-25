@@ -14,7 +14,7 @@ export const en = {
   landing: {
     eyebrow: 'Free and open source',
     title: 'A clear CV that people and software can read.',
-    lead: 'Write your CV step by step and download a clean, single-column PDF made of real text. No account, no payment, no watermark. Everything stays in your browser.',
+    lead: 'Write your CV step by step and download a clean, single-column PDF made of real text. No account needed, no payment, no watermark. Your CV stays in your browser, unless you choose to save it to an optional account.',
     cta: 'Start my CV',
     continueCta: 'Continue my CV',
     geonames: 'Place names: GeoNames (CC BY 4.0)',
@@ -25,11 +25,11 @@ export const en = {
     promises: [
       {
         title: 'Free, for real',
-        body: 'No account, no trial, no paid download, no watermark and no limit on how many times you export. The code is open under the MIT licence.',
+        body: 'No account needed, no trial, no paid download, no watermark and no limit on how many times you export. The code is open under the MIT licence.',
       },
       {
         title: 'Private by design',
-        body: 'There is no server. Your CV is saved in your own browser (localStorage) and the page makes no request to any other website. Importing an old CV happens in your browser too: the file is never uploaded. You can export your data or erase it at any time.',
+        body: 'Without an account, your CV is saved only in your own browser (localStorage) and the page makes no request to any other website. An account is optional: sign in with Google only if you want your CVs on another device. Importing an old CV happens in your browser: the file is never uploaded. You can export your data or erase it at any time.',
       },
       {
         title: 'Readable by ATS',
@@ -53,7 +53,8 @@ export const en = {
     footerAnd: 'and',
     footerLicense: 'MIT licence',
     footerSource: 'Source code on GitHub',
-    footerPrivacy: 'No cookies, no analytics, no tracking.',
+    footerPrivacy: 'No analytics, no tracking.',
+    privacyLink: 'Privacy',
   },
   steps: {
     contact: 'Contact',
@@ -121,7 +122,8 @@ export const en = {
       'Your current CV will be replaced by a fictional example. Export your data first if you want to keep it.',
     confirmExampleOk: 'Replace with example',
     confirmClearTitle: 'Clear all your data?',
-    confirmClearBody: 'Everything you entered will be erased from this browser. This cannot be undone.',
+    confirmClearBody: 'Everything in this CV will be erased from this device. This cannot be undone.',
+    confirmClearAccount: 'Everything in this CV will be erased from this device. The copy saved in your account is kept; delete it from “My account” if you want it gone too.',
     confirmClearOk: 'Clear my data',
     confirmImportTitle: 'Replace your CV with the imported file?',
     confirmImportBody: 'Your current CV will be replaced by the content of the file.',
@@ -325,7 +327,7 @@ export const en = {
     intro:
       'Paste the text of a job ad, in French or English. You will see what your CV already mentions and what it does not. This compares words: there is no score, and it does not show how an ATS would rank your CV.',
     adLabel: 'Text of the job ad',
-    adHint: 'Saved in this browser with this CV only. It is never added to the PDF or the Word file.',
+    adHint: 'Saved in this browser with this CV only, even with an account: it is never sent anywhere, and never added to the PDF or the Word file.',
     placeholder: 'Paste the whole ad: job title, missions, profile…',
     tooLong: (max: number) => `Only the first ${max.toLocaleString('en')} characters are kept.`,
     close: 'Close',
@@ -596,10 +598,10 @@ export const en = {
   site: {
     title: 'Free ATS-friendly CV builder, no sign-up',
     description:
-      'Free, open source CV builder. Write your CV step by step and download a single-column PDF made of real text. No account, everything stays in your browser.',
+      'Free, open source CV builder. Write your CV step by step and download a single-column PDF made of real text. No account needed: your CV stays in your browser.',
     editorTitle: 'Editor – CV Builder',
-    editorDescription: 'Write your CV step by step and download it as a PDF. Your data stays in your browser.',
-    noscript: 'The editor needs JavaScript. Turn it on to write your CV; everything still stays in your browser.',
+    editorDescription: 'Write your CV step by step and download it as a PDF. Without an account, your data stays in your browser.',
+    noscript: 'The editor needs JavaScript. Turn it on to write your CV; without an account, everything stays in your browser.',
     guides: 'Guides',
     guidesIntro: 'Practical advice, each with an example CV you can open and change.',
     createCv: 'Create my CV',
@@ -632,7 +634,7 @@ export const en = {
         'It is not a real applicant tracking system (ATS), and it guarantees nothing. There are many ATS products, each set up differently by each employer, and none of them was tested here. This check only shows the plain text of your file and the problems that are easy to spot.',
       privacyTitle: 'Your file stays with you',
       privacyBody:
-        'The file is read in your browser, with the same code as the editor. It is never uploaded: there is no server, no account and no tracking.',
+        'The file is read in your browser, with the same code as the editor. It is never uploaded, and there is no tracking.',
       guideLink: 'Read the guide: a resume that hiring software can read',
     },
     moved: {

@@ -10,7 +10,7 @@ import { hasSavedWork } from '../cv/storage';
 import { useI18n } from '../i18n';
 import type { ThemePref } from '../prefs';
 import { visibleGuides } from '../site/guides';
-import { checkPath, editorPath, homePath } from '../site/routes';
+import { checkPath, editorPath, homePath, privacyPath } from '../site/routes';
 import { Specimen } from './Specimen';
 
 const DotGrid = lazy(() => import('../components/react-bits/DotGrid'));
@@ -260,6 +260,10 @@ export default function Landing({ theme, setTheme }: { theme: ThemePref; setThem
               {AUTHORS[1].name}
             </a>
             . {l.footerLicense}. {l.footerPrivacy}{' '}
+            <a className="underline-offset-2 hover:underline" href={privacyPath(lang)}>
+              {l.privacyLink}
+            </a>
+            .{' '}
             <a className="underline-offset-2 hover:underline" href="https://www.geonames.org" target="_blank" rel="noopener noreferrer">
               {l.geonames}
             </a>

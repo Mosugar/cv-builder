@@ -16,7 +16,7 @@ export const fr: Messages = {
   landing: {
     eyebrow: 'Gratuit et open source',
     title: 'Un CV clair, lisible par les recruteurs comme par les logiciels.',
-    lead: 'Rédigez votre CV étape par étape et téléchargez un PDF sur une seule colonne, en vrai texte. Sans compte, sans paiement, sans filigrane. Tout reste dans votre navigateur.',
+    lead: 'Rédigez votre CV étape par étape et téléchargez un PDF sur une seule colonne, en vrai texte. Sans compte obligatoire, sans paiement, sans filigrane. Votre CV reste dans votre navigateur, sauf si vous choisissez de l’enregistrer dans un compte facultatif.',
     cta: 'Commencer mon CV',
     continueCta: 'Continuer mon CV',
     geonames: 'Noms de lieux : GeoNames (CC BY 4.0)',
@@ -27,11 +27,11 @@ export const fr: Messages = {
     promises: [
       {
         title: 'Gratuit, vraiment',
-        body: 'Pas de compte, pas d’essai, pas de téléchargement payant, pas de filigrane et pas de limite d’export. Le code est ouvert sous licence MIT.',
+        body: 'Pas de compte obligatoire, pas d’essai, pas de téléchargement payant, pas de filigrane et pas de limite d’export. Le code est ouvert sous licence MIT.',
       },
       {
         title: 'Privé par conception',
-        body: 'Il n’y a pas de serveur. Votre CV est enregistré dans votre propre navigateur (localStorage) et la page n’envoie aucune requête vers un autre site. L’import d’un ancien CV se fait aussi dans votre navigateur : le fichier n’est jamais envoyé. Vous pouvez exporter ou effacer vos données à tout moment.',
+        body: 'Sans compte, votre CV est enregistré uniquement dans votre propre navigateur (localStorage) et la page n’envoie aucune requête vers un autre site. Le compte est facultatif : connectez-vous avec Google seulement si vous voulez retrouver vos CV sur un autre appareil. L’import d’un ancien CV se fait dans votre navigateur : le fichier n’est jamais envoyé. Vous pouvez exporter ou effacer vos données à tout moment.',
       },
       {
         title: 'Lisible par les ATS',
@@ -55,7 +55,8 @@ export const fr: Messages = {
     footerAnd: 'et',
     footerLicense: 'Licence MIT',
     footerSource: 'Code source sur GitHub',
-    footerPrivacy: 'Pas de cookies, pas de statistiques, pas de pistage.',
+    footerPrivacy: 'Pas de statistiques, pas de pistage.',
+    privacyLink: 'Confidentialité',
   },
   steps: {
     contact: 'Contact',
@@ -123,7 +124,8 @@ export const fr: Messages = {
       'Votre CV actuel sera remplacé par un exemple fictif. Exportez d’abord vos données si vous voulez les garder.',
     confirmExampleOk: 'Remplacer par l’exemple',
     confirmClearTitle: 'Effacer toutes vos données ?',
-    confirmClearBody: 'Tout ce que vous avez saisi sera effacé de ce navigateur. Cette action est définitive.',
+    confirmClearBody: 'Tout le contenu de ce CV sera effacé de cet appareil. Cette action est définitive.',
+    confirmClearAccount: 'Tout le contenu de ce CV sera effacé de cet appareil. La copie enregistrée dans votre compte est conservée ; supprimez-la depuis « Mon compte » si vous voulez aussi l’effacer.',
     confirmClearOk: 'Effacer mes données',
     confirmImportTitle: 'Remplacer votre CV par le fichier importé ?',
     confirmImportBody: 'Votre CV actuel sera remplacé par le contenu du fichier.',
@@ -329,7 +331,7 @@ export const fr: Messages = {
     intro:
       'Collez le texte d’une offre d’emploi, en français ou en anglais. Vous verrez ce que votre CV mentionne déjà et ce qu’il ne mentionne pas. La comparaison porte sur les mots : il n’y a pas de score, et elle ne montre pas comment un ATS classerait votre CV.',
     adLabel: 'Texte de l’offre',
-    adHint: 'Enregistré dans ce navigateur, avec ce CV uniquement. Il n’est jamais ajouté au PDF ni au fichier Word.',
+    adHint: 'Enregistrée dans ce navigateur, avec ce CV uniquement, même avec un compte : elle n’est jamais envoyée, ni ajoutée au PDF ou au fichier Word.',
     placeholder: 'Collez toute l’offre : intitulé, missions, profil…',
     tooLong: (max) => `Seuls les ${max.toLocaleString('fr')} premiers caractères sont conservés.`,
     close: 'Fermer',
@@ -600,10 +602,10 @@ export const fr: Messages = {
   site: {
     title: 'Créer un CV gratuit compatible ATS, sans inscription',
     description:
-      'Créateur de CV gratuit et open source. Rédigez votre CV étape par étape et téléchargez un PDF sur une colonne, en vrai texte. Sans compte, tout reste dans votre navigateur.',
+      'Créateur de CV gratuit et open source. Rédigez votre CV étape par étape et téléchargez un PDF sur une colonne, en vrai texte. Sans compte obligatoire : votre CV reste dans votre navigateur.',
     editorTitle: 'Éditeur – CV Builder',
-    editorDescription: 'Rédigez votre CV étape par étape et téléchargez-le en PDF. Vos données restent dans votre navigateur.',
-    noscript: 'L’éditeur a besoin de JavaScript. Activez-le pour rédiger votre CV ; tout reste quand même dans votre navigateur.',
+    editorDescription: 'Rédigez votre CV étape par étape et téléchargez-le en PDF. Sans compte, vos données restent dans votre navigateur.',
+    noscript: 'L’éditeur a besoin de JavaScript. Activez-le pour rédiger votre CV ; sans compte, tout reste dans votre navigateur.',
     guides: 'Guides',
     guidesIntro: 'Des conseils concrets, chacun avec un exemple de CV à ouvrir et modifier.',
     createCv: 'Créer mon CV',
@@ -636,7 +638,7 @@ export const fr: Messages = {
         'Ce n’est pas un vrai logiciel de recrutement (ATS), et il ne garantit rien. Il existe de nombreux ATS, réglés différemment par chaque entreprise, et aucun n’a été testé ici. Ce test montre seulement le texte brut de votre fichier et les problèmes faciles à repérer.',
       privacyTitle: 'Votre fichier reste chez vous',
       privacyBody:
-        'Le fichier est lu dans votre navigateur, avec le même code que l’éditeur. Il n’est jamais envoyé : pas de serveur, pas de compte, pas de pistage.',
+        'Le fichier est lu dans votre navigateur, avec le même code que l’éditeur. Il n’est jamais envoyé, et il n’y a aucun pistage.',
       guideLink: 'Lire le guide : un CV que les logiciels de recrutement savent lire',
     },
     moved: {
