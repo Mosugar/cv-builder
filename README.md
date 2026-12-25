@@ -11,9 +11,9 @@
 
 [![CI](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A free, open source CV builder that runs entirely in your browser. Write your CV step by step, watch the real PDF update as you type, and download a single-column PDF made of real, selectable text, or a Word file when a recruiter asks for one.
+A free, open source CV builder that runs in your browser. Write your CV step by step, watch the real PDF update as you type, and download a single-column PDF made of real, selectable text, or a Word file when a recruiter asks for one.
 
-No account, no payment, no watermark, no limits. There is no server: your data stays in your browser.
+No account needed, no payment, no watermark, no limits. Without an account, your data stays in your browser and nothing is sent anywhere. An optional account (Google sign-in) saves the CVs you choose, to find them on another device.
 
 ![Landing page](docs/screenshots/landing.png)
 
@@ -41,7 +41,8 @@ No account, no payment, no watermark, no limits. There is no server: your data s
 - **Try with an example**: fills in a fictional CV in your language. Every field you have not replaced yet is tracked: the review lists them with a link to each, a download asks first (it never blocks), and “Remove example content” clears only those fields, keeping everything you wrote. It can be undone, and the example never replaces your own data without asking first.
 - **Word file (.docx)**: next to “Download PDF”, a small menu offers the same CV as a Word file, for when a recruiter or a website asks for one. It is made in your browser, with the same content, order and hidden sections as the PDF: one column of editable text, real Word styles (Title for the name, Heading 1 for sections, Heading 2 for entries), real bullet lists and clickable links (`http`, `https`, `mailto` and `tel` only). It follows the design (colours, sizes, spacing, margins, A4 or Letter) and sets the document language for the spellcheck. The web fonts are not on the recruiter’s computer, so the text uses Arial, or Georgia for the serif fonts. An optional photo sits at the top right, round or square, with alt text. Word shows every script with the reader’s fonts, so only the warning about example content comes before the download. The Word code (about 70 KB compressed) is only downloaded when you ask for a Word file. PDF remains the better choice for most applications, and a Word file is not guaranteed to pass every ATS either.
 - **Compare with a job ad**: in the review step, paste the text of a job ad in French or English. You see two lists: what the CV already mentions, with each place (selecting one opens that field), and what the ad asks for that the CV does not mention. A missing item can be added to your skills with one click, with a note to add it only if it is true; it can be undone. Items that do not matter can be hidden. A third list, marked as less certain, shows words that are not in the list: tools recognised by their spelling or their place in a list (such as “PHPUnit” or “Fly.io”), even when they appear once, and other words the ad repeats. Names of companies, places and people are left out. The comparison uses plain rules and a word list of about 330 skills, tools, languages, diplomas and qualities, for office, tech, sales, shop, logistics, restaurant and care jobs, with synonyms, French and English pairs, accents and plurals (`src/match/terms.ts`). Whole words only: Java is not JavaScript, and “C”, “R”, “Go” and “Ruby” need code words around them. Negative sentences (“Java not required”, “pas besoin de permis”) are not counted as asked for and are listed apart; “not only” stays positive. Lines that look like the company description, pay and benefits, the application or legal text are left out and listed. There is no score and no percentage: it compares words, not meaning, and says nothing about how an ATS would rank a CV. The code and the list (about 23 KB compressed) are only downloaded when you open it.
-- **Your data, your control**: JSON export (everything, including design, links and photo), validated JSON import, and “Clear my data”.
+- **Your data, your control**: JSON export (everything, including design, links and photo), validated JSON import, and “Clear my data” (this device only).
+- **Optional account**: “Save to my account” in “My CVs” signs in with Google (PKCE) to find your CVs on another device. Nothing is sent before you choose which CVs to save; CVs created after that are saved as you type. Each CV shows where it is: “This device only”, “In my account” or “Not synced yet” (offline, for example, until the connection is back). A CV changed on two devices is never overwritten: both versions are kept and you choose one, or keep both. Signing out asks whether to keep the CVs on this device or remove them; a CV with changes not saved to the account is always kept. “My account” downloads everything as a ZIP of JSON files, deletes one CV from the account, or deletes the account and all its CVs. Job ads and interface settings are never sent. Without an account, none of this code is loaded.
 - **Review step** with simple, explained checks: missing contact details, missing dates, empty descriptions, CVs longer than two pages, characters the PDF cannot show, text in the other language than the CV, a name without capitals, the same level for every language, overlapping jobs and odd dates. They are warnings only: nothing is ever changed for you. There is deliberately no “ATS score”.
 - **Spellcheck** in the CV’s language: content fields carry the CV language, so the browser checks French text as French even with an English interface.
 - **Real pages**: the home pages (`/fr`, `/en`) and the guides are built as static HTML that reads without JavaScript, with their own title, description, canonical address and Open Graph image, and `hreflang` only between real translations. `/` lets you choose a language and marks the one your browser prefers. The editor lives at `/fr/editor` and `/en/editor` (not indexed); old `/#/editor` links still work, and saved CVs open as before.
@@ -67,13 +68,16 @@ This is checked automatically: the end-to-end tests fill in a one-page and a thr
 
 ## Privacy
 
-- There is no backend, no analytics, no cookies and no tracking.
-- Your CVs are stored only in your browser’s `localStorage`: the list under `cv-builder:index` and each CV under `cv-builder:cv:<id>`. Interface preferences (language, theme) are stored under `cv-builder:prefs`. A job ad pasted in “Compare with a job ad” is stored with its CV under `cv-builder:job:<id>`, apart from the CV itself: it is never in the PDF, the Word file or the JSON export, and it is deleted with the CV, with “Delete the ad” or with “Clear my data”.
-- Fonts, icons, language names and place names are bundled with the app or come from your browser. The page makes **no request to any other domain**, including while you search places or switch fonts; an end-to-end test enforces this.
+The full text is on the privacy page ([`/en/privacy`](https://cv-ats-gratuit.vercel.app/en/privacy), [`/fr/confidentialite`](https://cv-ats-gratuit.vercel.app/fr/confidentialite)).
+
+- There is no analytics, no cookies and no tracking.
+- **Without an account**, there is no backend: your CVs are stored only in your browser’s `localStorage`: the list under `cv-builder:index` and each CV under `cv-builder:cv:<id>`. Interface preferences (language, theme) are stored under `cv-builder:prefs`. A job ad pasted in “Compare with a job ad” is stored with its CV under `cv-builder:job:<id>`, apart from the CV itself: it is never in the PDF, the Word file or the JSON export, and it is deleted with the CV, with “Delete the ad” or with “Clear my data”.
+- Fonts, icons, language names and place names are bundled with the app or come from your browser. Without an account, the page makes **no request to any other domain**, including while you search places or switch fonts; an end-to-end test enforces this. A Content Security Policy on every page allows scripts, styles, fonts and requests from the site itself only, plus the Supabase project for the account.
+- **With the optional account**, the CVs you choose are saved in Supabase (Paris, EU): the whole CV including the photo, its name and dates, in the `cvs` table. Row level security and explicit grants let each signed-in user read and change only their own rows; visitors who are not signed in have no right at all. Data is checked with the same schema as a JSON import before it is sent and when it comes back, and the database limits each account to 50 CVs of about 1 MB. Google gives the account its email address, name and profile picture. Job ads (`cv-builder:job:<id>`) and preferences are never sent. Deleting the account runs in a server function that checks the session and deletes the account with all its CVs. Accounts unused for 24 months are meant to be deleted by a monthly job (see [`supabase/README.md`](supabase/README.md)). There is no admin page that shows anyone’s CV.
 - The PDF and the Word file are generated on your device.
 - **Importing an old CV** happens on your device too: the PDF or Word file is read in your browser and is never uploaded. No outside service is involved: the text is sorted by plain rules in the app’s own code. An end-to-end test checks that no request leaves the site during an import.
 - The site moved from `cv-builder-six-nu.vercel.app` to `cv-ats-gratuit.vercel.app`. Browser storage belongs to one address, so visitors with CVs saved at the old one are shown how to export them there and import them here; everyone else is sent to the new address.
-- “Clear my data” erases everything from this browser. If you use a shared computer, clear your data when you are done.
+- “Clear my data” erases the open CV from this device; a copy in the account stays there. If you use a shared computer, clear your data and sign out when you are done.
 
 ## Run it locally
 
@@ -96,6 +100,14 @@ npm test           # unit tests (Vitest)
 npm run test:e2e   # end-to-end and PDF tests (Playwright)
 ```
 
+The account is optional for development too. Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (in `.env.local`, never committed), the app is built without it. Its tests use a local Supabase in Docker, never the real project:
+
+```bash
+npx supabase@3.8.0 start   # local database, auth and functions, with the migrations in supabase/
+npm run test:account       # the app against it, and the database rules with two users and a visitor
+npx supabase@3.8.0 stop
+```
+
 The end-to-end tests need Chromium for Playwright (`npx playwright install chromium`) and `pdftotext`, `pdfinfo`, `pdffonts` and `pdfimages` from poppler (`brew install poppler` on macOS, `sudo apt-get install poppler-utils` on Debian/Ubuntu). The extracted PDF text is saved in `test-results/pdf-text/`.
 
 The repository URL used for the footer and the “Star on GitHub” link, and the site address used for canonical links, live in [`src/config.ts`](src/config.ts).
@@ -106,7 +118,7 @@ The place data in `src/data/geo/` is generated by [`scripts/geonames.mjs`](scrip
 
 ## Tech
 
-Vite, React, TypeScript (strict), Tailwind CSS, [@react-pdf/renderer](https://react-pdf.org) for PDF generation, [docx](https://docx.js.org) for the Word file, [pdf.js](https://mozilla.github.io/pdf.js/) for the preview and to read imported PDFs, Zod for import validation, Vitest and Playwright for tests, [MuPDF](https://mupdf.com) as a second PDF parser in the tests. CI runs lint, build, unit and end-to-end tests on every push and pull request.
+Vite, React, TypeScript (strict), Tailwind CSS, [Supabase](https://supabase.com) for the optional account (loaded only when used), [@react-pdf/renderer](https://react-pdf.org) for PDF generation, [docx](https://docx.js.org) for the Word file, [pdf.js](https://mozilla.github.io/pdf.js/) for the preview and to read imported PDFs, Zod for import validation, Vitest and Playwright for tests, [MuPDF](https://mupdf.com) as a second PDF parser in the tests. CI runs lint, build, unit and end-to-end tests on every push and pull request.
 
 ```
 src/
@@ -117,6 +129,7 @@ src/
   editor/       the guided editor, preview, shared entry list
   import/       reading PDF and Word files, sorting their text into fields, the import review
   match/        comparing a CV with a job ad, and its word list
+  account/      the optional account: sign-in, sync, the account page
   site/         routes, page metadata, guides and the static pages
   landing/      the landing page
   i18n/         English and French interface text
@@ -126,6 +139,10 @@ tests/
   unit/         Vitest
   e2e/          Playwright, including the pdftotext checks
   fixtures/     fictional CV files for the import, and CVs saved by the live version
+  account/      the account against a local Supabase (security rules and the app)
+supabase/
+  migrations/   the database tables, rights and limits
+  functions/    the server function that deletes an account
 ```
 
 ## Authors
@@ -154,8 +171,9 @@ Some parts come from other projects and keep their own licences: the components 
 
 **CV Builder** est un outil gratuit et open source pour créer un CV directement dans votre navigateur. Des étapes courtes (contact, expérience, formation, compétences, profil, sections, mise en page, relecture), un aperçu du vrai PDF mis à jour pendant la saisie, et un téléchargement en PDF sur une seule colonne, en vrai texte sélectionnable, ou en Word si un recruteur le demande. Plusieurs CV, liens cliquables, projets, sections personnalisées, couleurs, huit polices et photo facultative.
 
-- **Gratuit** : sans compte, sans paiement, sans filigrane et sans limite.
-- **Privé** : il n’y a pas de serveur. Le CV est enregistré uniquement dans votre navigateur (`localStorage`), et la page n’envoie aucune requête vers un autre site. Un CV importé est lu dans votre navigateur, sans aucun envoi. Export JSON, import JSON et bouton « Effacer mes données ».
+- **Gratuit** : sans compte obligatoire, sans paiement, sans filigrane et sans limite.
+- **Privé** : sans compte, le CV est enregistré uniquement dans votre navigateur (`localStorage`), et la page n’envoie aucune requête vers un autre site. Un CV importé est lu dans votre navigateur, sans aucun envoi. Export JSON, import JSON et bouton « Effacer mes données » (cet appareil uniquement).
+- **Compte facultatif** : « Enregistrer dans mon compte » (connexion Google) retrouve vos CV sur un autre appareil. Rien n’est envoyé avant que vous choisissiez quels CV enregistrer. Un CV modifié sur deux appareils n’est jamais écrasé : vous choisissez la version à garder. « Mon compte » permet de tout télécharger, de supprimer un CV du compte ou de supprimer le compte et tous ses CV. Les offres d’emploi ne sont jamais envoyées. Détails : [`/fr/confidentialite`](https://cv-ats-gratuit.vercel.app/fr/confidentialite).
 - **Lisible par les ATS** : une seule colonne, des titres standard, des dates écrites en entier, pas d’icône ni de tableau, pas de ligatures. Les polices intégrées couvrent tous les accents français (é è ç œ É Ç…). Nos tests relisent les PDF générés avec `pdftotext`, pdf.js et MuPDF pour le vérifier.
 - **Listes avec recherche** : langues et lieux (villes, régions, pays) avec suggestions, sans accents ni majuscules à respecter ; la France et le Maroc sont proposés en premier. Noms de lieux : [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - **Fichier Word (.docx)** : à côté de « Télécharger le PDF », un petit menu propose le même CV en fichier Word, pour un recruteur ou un site qui le demande. Il est créé dans votre navigateur, avec le même contenu, le même ordre et les mêmes sections masquées que le PDF : une seule colonne de texte modifiable, de vrais styles Word, de vraies listes à puces et des liens cliquables. Il suit la mise en page (couleurs, tailles, marges, A4 ou Letter). Les polices du site ne sont pas installées chez le recruteur : le texte est en Arial, ou en Georgia pour les polices à empattements. Le PDF reste le meilleur choix pour la plupart des candidatures, et un fichier Word ne garantit pas non plus de passer tous les ATS.
