@@ -29,3 +29,5 @@ export function shouldLoadAccount(): boolean {
 
 /** Fired after a sync changed CVs in this browser, with their ids. */
 export const SYNCED = 'cv-builder:synced';
+
+export const loadAccount = () => import('./client');
