@@ -73,6 +73,8 @@ for (const term of TERMS) {
   }
 }
 for (const list of INDEX.values()) list.sort((a, b) => b.seq.length - a.seq.length);
+/** Words of the list: never shown as unknown tools, even where their options refused them. */
+const KNOWN = new Set([...INDEX.values()].flat().filter((v) => v.seq.length === 1).map((v) => v.seq[0]!));
 
 interface Hit {
   term: TermDef;
@@ -378,6 +380,120 @@ const STOP = new Set(
 
 // ---------------------------------------------------------------------------------------------
 
+// ---------------------------------------------------------------------------------------------
+// Negative sentences: "We don't need Java", "Kotlin not required", "pas besoin de permis"
+
+const NEG_BEFORE = new Set(['not', 'no', 'never', 'without', 'nor', 'neither', 't', 'dont', 'pas', 'aucun', 'aucune', 'sans', 'jamais', 'ni']);
+const NEG_AFTER = new Set(['required', 'needed', 'necessary', 'essential', 'mandatory', 'requis', 'requise', 'exige', 'exigee', 'obligatoire', 'necessaire', 'indispensable', 'demande', 'demandee']);
+// "Not only… but also" is positive.
+const NOT_ONLY = /\b(not only|not just|non seulement|pas seulement|pas uniquement|pas que)\b/;
+const CLAUSE_END = /[,;:.!?()\n]|\b(but|mais|however|cependant|whereas|alors que)\b/gi;
+
+/** True when the words around a term say it is not asked for. */
+function isNegated(source: string, tokens: Token[], span: Token[]): boolean {
+  const start = span[0]!.start;
+  const end = span[span.length - 1]!.end;
+  let clauseStart = 0;
+  for (const m of source.slice(0, start).matchAll(CLAUSE_END)) clauseStart = m.index + m[0].length;
+  const rest = source.slice(end);
+  const next = rest.search(CLAUSE_END);
+  const clauseEnd = next < 0 ? source.length : end + next;
+  const words = (list: Token[]) => list.map((t) => fold(t.raw));
+  const before = words(tokens.filter((t) => t.start >= clauseStart && t.end <= start).slice(-8));
+  if (NOT_ONLY.test(before.join(' '))) return false;
+  if (before.some((w) => NEG_BEFORE.has(w))) return true;
+  const after = words(tokens.filter((t) => t.start >= end && t.end <= clauseEnd).slice(0, 5));
+  return after.some((w, n) => (w === 'not' || w === 'pas' || w === 'non') && after.slice(n + 1, n + 3).some((x) => NEG_AFTER.has(x)));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tools that are not in the list: "Livewire", "PHPUnit", "Fly.io"
+
+const NOT_NAMES = new Set(
+  stems(`
+  lundi mardi mercredi jeudi vendredi samedi dimanche monday tuesday wednesday thursday friday saturday sunday
+  janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre january february march april
+  june july august september october november december
+  paris lyon marseille toulouse nice nantes montpellier strasbourg bordeaux lille rennes reims toulon grenoble dijon angers
+  nimes villeurbanne clermont havre tours limoges amiens annecy perpignan metz besancon orleans rouen mulhouse caen nancy
+  brest poitiers avignon versailles nanterre boulogne courbevoie bruxelles brussels liege anvers antwerp gand ghent namur
+  geneve geneva lausanne zurich bale basel berne luxembourg montreal quebec ottawa toronto vancouver casablanca rabat
+  marrakech tanger fes agadir alger oran tunis sfax dakar abidjan london manchester birmingham leeds liverpool bristol
+  sheffield glasgow edinburgh cardiff belfast newcastle nottingham leicester brighton oxford cambridge dublin cork
+  york boston chicago seattle austin denver atlanta miami dallas houston berlin munich hamburg madrid barcelona lisbon
+  lisbonne rome milan amsterdam rotterdam
+  france belgique suisse canada maroc algerie tunisie senegal europe england scotland wales ireland germany spain italy
+  remote hybrid group groupe ltd limited inc sas sarl gmbh labs team equipe
+  `),
+);
+const TOOL_CUES = new Set(stems('logiciel outil software tool plateforme platform appli application app framework librairie library langage language module solution crm erp suite'));
+const PLACE_CUES = new Set(['chez', 'at', 'join', 'rejoins', 'rejoignez', 'a', 'near', 'pres', 'based', 'located', 'in', 'mr', 'mrs', 'ms', 'mme', 'madame', 'monsieur', 'dr']);
+const PERSON_NEXT = new Set(['from', 'who', 'qui', 'will', 'va', 'sera', 'says', 'dit']);
+const PERSON_ROLE = new Set(['our', 'notre', 'votre', 'your', 'the', 'la', 'le', 'head', 'lead', 'ceo', 'cto', 'manager', 'responsable', 'directeur', 'directrice', 'fondateur', 'fondatrice', 'founder']);
+const DOTTED = /(?<![\p{L}\p{N}.])[\p{L}][\p{L}\p{N}]*\.(?:io|js|ts|dev|app|sh|so|py|rb|css)\b/gu;
+
+const capitalised = (t: Token) => /^\p{Lu}/u.test(t.raw);
+/** Small words inside a name: "Épicerie du Coin", "Miellerie des Coteaux". */
+const NAME_LINKS = new Set(['de', 'des', 'du', 'd', 'la', 'le', 'les', 'l', 'of', 'the']);
+
+interface Candidate {
+  label: string;
+  key: string;
+}
+
+/**
+ * Words that look like a tool: an inner capital (PHPUnit), letters and digits (EC2), a dotted
+ * name (Fly.io), or a capital in the middle of a sentence when the ad is about tools, the word
+ * stands in a list next to a known tool, or follows "logiciel". Names of companies, places,
+ * people, days and months, and the first word of a sentence, are left out.
+ */
+function toolCandidates(source: string, tokens: Token[], used: Set<Token>, toolInPart: boolean, toolAd: boolean): Candidate[] {
+  const out: Candidate[] = [];
+  const taken = new Set<Token>();
+  for (const m of source.matchAll(DOTTED)) {
+    const inside = tokens.filter((t) => t.start >= m.index && t.end <= m.index + m[0].length);
+    if (inside.some((t) => used.has(t))) continue;
+    inside.forEach((t) => taken.add(t));
+    out.push({ label: m[0], key: fold(m[0]) });
+  }
+  const gap = (a: Token, b: Token) => source.slice(a.end, b.start);
+  // A list: at least two separators, counting "and", "et", "or" and "ou".
+  const lists = (source.match(/[,;/|]|\s(?:et|and|ou|or)\s/g) ?? []).length >= 2;
+  tokens.forEach((t, i) => {
+    if (used.has(t) || taken.has(t) || DROP.has(t.stem) || /^\d+$/.test(t.raw)) return;
+    const letters = (t.raw.match(/\p{L}/gu) ?? []).length;
+    // "8pm", "35h" and "2x8" start with a digit: times and counts, not tools.
+    const strong = (/\p{Ll}/u.test(t.raw) && /.\p{Lu}/u.test(t.raw)) || (letters >= 2 && /\d/.test(t.raw) && /^\p{L}/u.test(t.raw));
+    const prev = tokens[i - 1];
+    const start = !prev || /[\n.!?•·]/.test(gap(prev, t));
+    if (!strong && (!capitalised(t) || start)) return;
+    if (NOT_NAMES.has(t.stem) || STOP.has(t.stem) || KNOWN.has(t.stem)) return;
+    // A name of several capitalised words ("Example Labs", "Épicerie du Coin") is a company or a place.
+    const neighbour = (j: number, step: number): Token | undefined => {
+      const n = tokens[j];
+      const between = n && (step > 0 ? gap(tokens[j - 1]!, n) : gap(n, tokens[j + 1]!));
+      if (!n || !/^\s+$/.test(between ?? '')) return undefined;
+      return NAME_LINKS.has(n.stem) ? neighbour(j + step, step) : n;
+    };
+    const named = [neighbour(i - 1, -1), neighbour(i + 1, 1)].some((n) => n && capitalised(n));
+    const next = tokens[i + 1];
+    const person =
+      (next && PERSON_NEXT.has(fold(next.raw)) && /^\s+$/.test(gap(t, next))) ||
+      (next && PERSON_ROLE.has(fold(next.raw)) && /^\s*,\s*$/.test(gap(t, next)));
+    const before = [tokens[i - 1], tokens[i - 2]].filter((x): x is Token => Boolean(x));
+    const place = prev ? PLACE_CUES.has(fold(prev.raw)) : false;
+    if (!strong && (named || person || place)) return;
+    const allCaps = t.raw === t.raw.toUpperCase();
+    const segment = source.slice(0, t.start).split(/[,;/|(]|\s(?:et|and|ou|or)\s/).pop()!.trim().split(/\s+/).filter(Boolean).length <= 2;
+    const inList = lists && segment && toolInPart;
+    const cue = before.some((x) => TOOL_CUES.has(x.stem));
+    if (strong || inList || cue || (toolAd && !allCaps)) out.push({ label: t.raw, key: t.stem });
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+
 export interface TermResult {
   id: string;
   /** The term's name in the CV's language, used when adding it to the skills. */
@@ -392,16 +508,20 @@ export interface WordResult {
   id: string;
   label: string;
   count: number;
+  /** Looks like a tool that is not in the list, rather than a repeated word. */
+  tool: boolean;
   places: Place[];
 }
 
 export interface Comparison {
   found: TermResult[];
   missing: TermResult[];
-  /** Words the ad repeats that are not in the list: less certain. */
+  /** Words that are not in the list: tools found by their spelling, and words the ad repeats. Less certain. */
   words: WordResult[];
   /** Lines of the ad left out: company, benefits, legal and application text. */
   ignored: string[];
+  /** Sentences that say a term is not asked for ("Java not required"). */
+  negated: string[];
 }
 
 const placeKey = (p: Place) => `${p.entryId ?? p.area}.${p.field}`;
@@ -417,14 +537,23 @@ export function compare(cv: CV, ad: string): Comparison {
 
   const terms = new Map<string, { term: TermDef; count: number; first: number }>();
   const words = new Map<string, { count: number; first: number; forms: Map<string, number> }>();
+  const negated: string[] = [];
+  const parts: Array<{ text: string; tokens: Token[]; used: Set<Token>; tools: number }> = [];
   let order = 0;
   for (const part of kept) {
     const { hits, used, tokens } = findTerms(part.text, false, new Set(stems(part.heading)));
+    let tools = 0;
     for (const hit of hits) {
+      if (isNegated(part.text, tokens, hit.tokens)) {
+        if (!negated.includes(part.text.trim())) negated.push(part.text.trim());
+        continue;
+      }
+      if (hit.term.kind === 'tool') tools += 1;
       const entry = terms.get(hit.term.id) ?? { term: hit.term, count: 0, first: order++ };
       entry.count += 1;
       terms.set(hit.term.id, entry);
     }
+    parts.push({ text: part.text, tokens, used, tools });
     for (const t of tokens) {
       if (used.has(t) || DROP.has(t.stem) || STOP.has(t.stem) || t.raw.length < 4 || !/\p{L}/u.test(t.raw)) continue;
       const entry = words.get(t.stem) ?? { count: 0, first: order++, forms: new Map() };
@@ -434,13 +563,30 @@ export function compare(cv: CV, ad: string): Comparison {
     }
   }
 
+  // Tools that are not in the list count even when they appear once.
+  const toolAd = [...terms.values()].filter((e) => e.term.kind === 'tool').length >= 3;
+  const tools = new Map<string, { label: string; count: number; first: number }>();
+  for (const p of parts) {
+    for (const c of toolCandidates(p.text, p.tokens, p.used, p.tools > 0, toolAd)) {
+      const entry = tools.get(c.key) ?? { label: c.label, count: 0, first: order++ };
+      entry.count += 1;
+      tools.set(c.key, entry);
+    }
+  }
+
   const termPlaces = new Map<string, Place[]>();
   const stemPlaces = new Map<string, Place[]>();
+  const toolPlaces = new Map<string, Place[]>();
+  const toolSeqs = [...tools.keys()].map((key) => ({ key, seq: stems(key) }));
   for (const field of cvFields(cv)) {
     const { text, relax, ...place } = field;
     const { hits, tokens } = findTerms(text, relax);
     for (const hit of hits) addPlace(termPlaces, hit.term.id, place);
     for (const t of tokens) if (words.has(t.stem)) addPlace(stemPlaces, t.stem, place);
+    const fieldStems = tokens.map((t) => t.stem);
+    for (const { key, seq } of toolSeqs) {
+      if (fieldStems.some((_, n) => seq.every((x, k) => fieldStems[n + k] === x))) addPlace(toolPlaces, key, place);
+    }
   }
 
   const lang = cv.settings.cvLanguage;
@@ -454,23 +600,30 @@ export function compare(cv: CV, ad: string): Comparison {
       places: termPlaces.get(term.id) ?? [],
     }));
 
+  const toolResults: WordResult[] = [...tools.entries()]
+    .sort(([, a], [, b]) => a.first - b.first)
+    .slice(0, 10)
+    .map(([key, w]) => ({ id: `t:${key}`, label: w.label, count: w.count, tool: true, places: toolPlaces.get(key) ?? [] }));
+  const toolStems = new Set(toolSeqs.flatMap((x) => x.seq));
+
   // A word always written with a capital, such as a company or place name, is left out;
   // acronyms such as "EHPAD" stay.
   const common = (forms: Map<string, number>) => [...forms.keys()].some((f) => f === f.toLowerCase() || (f === f.toUpperCase() && f.length > 1));
   const wordResults: WordResult[] = [...words.entries()]
-    .filter(([, w]) => w.count >= 2 && common(w.forms))
+    .filter(([s, w]) => w.count >= 2 && common(w.forms) && !toolStems.has(s))
     .sort(([, a], [, b]) => b.count - a.count || a.first - b.first)
     .slice(0, 12)
     .map(([s, w]) => {
       const forms = [...w.forms.entries()].sort((a, b) => b[1] - a[1]);
       const lower = forms.find(([f]) => f === f.toLowerCase());
-      return { id: `w:${s}`, label: (lower ?? forms[0]!)[0], count: w.count, places: stemPlaces.get(s) ?? [] };
+      return { id: `w:${s}`, label: (lower ?? forms[0]!)[0], count: w.count, tool: false, places: stemPlaces.get(s) ?? [] };
     });
 
   return {
     found: results.filter((r) => r.places.length > 0),
     missing: results.filter((r) => r.places.length === 0),
-    words: wordResults,
+    words: [...toolResults, ...wordResults],
     ignored,
+    negated,
   };
 }

@@ -4,6 +4,7 @@ import { loadCV, loadJobAd, readRawCV, removeSavedCV, saveCV, saveJobAd } from '
 import type { CV, Lang } from '../../src/cv/types';
 import { compare, splitAd } from '../../src/match/compare';
 import { ADS } from './job-ads';
+import { ADS_2 } from './job-ads-2';
 
 function cvWith(lang: Lang, fill: (cv: CV) => void): CV {
   const cv = emptyCV(defaultSettings(lang));
@@ -24,6 +25,66 @@ describe('the 12 example ads', () => {
       for (const trap of ad.notFound) expect(found, trap).not.toContain(trap);
     });
   }
+});
+
+describe('the second set of ads, written before the word list was extended', () => {
+  for (const ad of ADS_2) {
+    test(ad.name, () => {
+      const r = compare(emptyCV(defaultSettings('en')), ad.text);
+      const found = ids(r.missing);
+      expect(found).toEqual(expect.arrayContaining(ad.found));
+      for (const trap of ad.notFound) expect(found, trap).not.toContain(trap);
+      const words = r.words.map((w) => w.label);
+      expect(words).toEqual(expect.arrayContaining(ad.unknown ?? []));
+      for (const name of ad.notUnknown ?? []) expect(words.map((w) => w.toLowerCase()), name).not.toContain(name.toLowerCase());
+    });
+  }
+});
+
+describe('negative sentences', () => {
+  test('a term said not to be needed is not counted, and the sentence is listed', () => {
+    const r = compare(emptyCV(defaultSettings('en')), 'You will not work with Angular. We don’t need Java. Kotlin not required. Python n’est pas exigé. Sans permis. Aucune expérience en SAP requise. Pas besoin de CACES.');
+    expect(ids(r.missing)).toEqual([]);
+    expect(r.negated).toHaveLength(7);
+  });
+
+  test('"not only", "non seulement" and "pas seulement" are positive, and a negative stops at the end of its clause', () => {
+    expect(adTerms('Not only React but also TypeScript.')).toEqual(['react', 'typescript']);
+    expect(adTerms('Non seulement la vente, mais aussi le conseil client.')).toEqual(['sales', 'customer-advice']);
+    expect(adTerms('Pas seulement Excel : aussi Power BI.')).toEqual(['excel', 'power-bi']);
+    expect(adTerms('No Java here, but strong Python is required.')).toEqual(['python']);
+    expect(adTerms('Vous ne ferez pas de PHP : tout est en Go et en Rust.')).toEqual(['go', 'rust']);
+  });
+
+  test('"Ruby, our CTO" is a person, Ruby with code is the language', () => {
+    expect(adTerms('Ruby, our CTO, will onboard you.')).toEqual([]);
+    expect(adTerms('Our backend is written in Ruby.')).toEqual(['ruby']);
+  });
+});
+
+describe('tools that are not in the list', () => {
+  const words = (text: string) => compare(emptyCV(defaultSettings('en')), text).words;
+
+  test('found by their spelling or their place in a list, even once', () => {
+    expect(words('Stack : Laravel 11, Livewire, Vue.js 3, Tailwind, Strapi et Directus.').map((w) => [w.label, w.tool, w.count])).toEqual([
+      ['Strapi', true, 1],
+      ['Directus', true, 1],
+    ]);
+    expect(words('You will use HubSpotX and Socket.io daily.').map((w) => w.label)).toEqual(['Socket.io', 'HubSpotX']);
+    expect(words('Le suivi se fait dans le logiciel Beebot.').map((w) => w.label)).toEqual(['Beebot']);
+  });
+
+  test('not the company, places, people, days, months or the first word of a sentence', () => {
+    const list = words(`Example Labs is hiring in Bristol. Ask Mia from the team. Interviews on Monday in March.
+Rejoins Pixelune Fictive à Nantes. Docker, Kubernetes and Terraform every day. Visite des ruchers.`).map((w) => w.label);
+    expect(list).toEqual([]);
+  });
+
+  test('its place in the CV is shown', () => {
+    const cv = cvWith('en', (c) => (c.skills = [skill('Supabase')]));
+    const r = compare(cv, 'Our stack: React, Supabase and Postgres.');
+    expect(r.words.find((w) => w.label === 'Supabase')!.places).toMatchObject([{ area: 'skills' }]);
+  });
 });
 
 describe('spellings, synonyms and languages', () => {
@@ -96,6 +157,16 @@ describe('traps', () => {
 
   test('"point de vente" is a shop, not selling', () => {
     expect(adTerms('Vous travaillez dans notre point de vente de Lyon.')).not.toContain('sales');
+  });
+
+  test('verb forms of the main skills', () => {
+    expect(adTerms('Tu accueilles et conseilles les clients, tu encaisses et tu mets en rayon.')).toEqual(['reception', 'customer-advice', 'cash-handling', 'shelf-stocking']);
+    expect(adTerms('Vous accueillez, conseillez et encaissez.')).toEqual(['reception', 'customer-advice', 'cash-handling']);
+  });
+
+  test('"serveurs" and "tu veilles" are not a waiter or market research', () => {
+    expect(adTerms('Nos serveurs Linux sont chez OVH. Tu veilles à la qualité.')).toEqual(['linux', 'ovhcloud']);
+    expect(adTerms('Serveur en salle, service du midi au restaurant.')).toContain('table-service');
   });
 
   test('the longest phrase wins', () => {

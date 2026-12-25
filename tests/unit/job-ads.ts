@@ -132,6 +132,7 @@ Titulaire du DEAS. Vous faites preuve d'empathie, de patience et de bientraitanc
 Ce poste est ouvert aux personnes en situation de handicap. Conformément au RGPD, vos données sont conservées deux ans.`,
     found: ['personal-hygiene-care', 'meal-assistance', 'vital-signs', 'care-notes-and-handover', 'dementia-care', 'moving-and-handling', 'deas-nursing-assistant', 'empathy', 'patience', 'dignity-and-respect', 'teamwork'],
     notFound: ['nursing-care'],
+    knownWrong: ['reception'],
   },
   {
     name: 'en: customer service advisor',
