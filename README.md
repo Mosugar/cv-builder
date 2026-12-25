@@ -133,6 +133,15 @@ tests/
 - **Ali Yara** ([@aliyara290](https://github.com/aliyara290)), author of the first version
 - **Mohamed Sekkar** ([@Mosugar](https://github.com/Mosugar))
 
+## Contributors
+
+Thanks to everyone who helped:
+
+- **Ali Yara** ([@aliyara290](https://github.com/aliyara290)): the first version
+- **mahabub407** ([@mahabub407](https://github.com/mahabub407)): checks for courses and custom sections written in the other language (#13)
+- **Mouradd74** ([@Mouradd74](https://github.com/Mouradd74)): letters such as Ł, ø and ß kept in file names (#20)
+- **ysfce** ([@ysfce](https://github.com/ysfce)): action verb suggestions in French and English (#22)
+
 ## License
 
 [MIT](LICENSE) © Ali Yara and Mohamed Sekkar.
@@ -160,4 +169,4 @@ Some parts come from other projects and keep their own licences: the components 
 
 En ligne : [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app). Pour lancer le projet : `npm install` puis `npm run dev`.
 
-Auteurs : Ali Yara ([@aliyara290](https://github.com/aliyara290)) et Mohamed Sekkar ([@Mosugar](https://github.com/Mosugar)). Licence MIT, sauf le dossier `src/components/react-bits/` (licence MIT + Commons Clause de React Bits) ; voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pour les composants, les polices et les noms de lieux.
+Auteurs : Ali Yara ([@aliyara290](https://github.com/aliyara290)) et Mohamed Sekkar ([@Mosugar](https://github.com/Mosugar)). Merci aux contributeurs : Ali Yara, mahabub407, Mouradd74 et ysfce. Licence MIT, sauf le dossier `src/components/react-bits/` (licence MIT + Commons Clause de React Bits) ; voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pour les composants, les polices et les noms de lieux.
