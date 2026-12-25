@@ -7,3 +7,14 @@ test-results/
 playwright-report/
 .vite/
 dist-ssr/
+
+# Local settings: never committed
+.env.local
+.env.*.local
+
+# Local Supabase state, and the build used by the account tests
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+dist-account/
+playwright-report-account/
