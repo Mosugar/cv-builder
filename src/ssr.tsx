@@ -9,6 +9,7 @@ import { headTags, pageMeta } from './site/meta';
 import { allRoutes, type Route } from './site/routes';
 import { StaticPage } from './site/StaticPage';
 import { CheckPage } from './site/CheckPage';
+import { SUPABASE_URL } from './account/gate';
 
 export interface BuiltPage {
   /** Where to write the page, relative to dist/. */
@@ -56,6 +57,30 @@ export function sitemapPaths(): string[] {
   return allRoutes()
     .filter((r) => !pageMeta(r).noindex)
     .map((r) => r.path);
+}
+
+/**
+ * The Content Security Policy of every page: scripts, styles, fonts and requests from this site
+ * only, plus the inline scripts listed by their hash. The one other address allowed is the
+ * Supabase project, which only the optional account talks to.
+ */
+export function contentSecurityPolicy(scriptHashes: string[]): string {
+  const origin = SUPABASE_URL ? new URL(SUPABASE_URL).origin : '';
+  return [
+    "default-src 'self'",
+    // 'wasm-unsafe-eval' lets the PDF layout engine compile its WebAssembly; it does not allow eval().
+    ["script-src 'self' 'wasm-unsafe-eval'", ...scriptHashes.map((h) => `'${h}'`)].join(' '),
+    // Attributes such as style="…" written by React; no stylesheet comes from elsewhere.
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    ['connect-src', "'self'", 'blob:', 'data:', origin].filter(Boolean).join(' '),
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
 }
 
 export { OLD_HOSTS, SITE_URL } from './config';
