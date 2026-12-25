@@ -94,6 +94,17 @@ export function ExperienceStep({ cv, dispatch }: { cv: CV; dispatch: CvDispatch 
         )}
       />
       <Tip>{t.tips.experience}</Tip>
+      <details className="mt-3 text-sm" data-testid="action-verbs">
+        <summary className="cursor-pointer font-medium text-ink">{t.tips.moreVerbs}</summary>
+        <dl className="mt-2 grid gap-3 sm:grid-cols-2">
+          {t.tips.verbGroups.map(({ name, verbs }) => (
+            <div key={name}>
+              <dt className="text-ink">{name}</dt>
+              <dd className="leading-relaxed text-muted">{verbs}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
     </section>
   );
 }
