@@ -94,6 +94,21 @@ test('compare the CV with a job ad: found, missing, add a skill, hide, open a fi
   expect(seen.outside).toEqual([]);
 });
 
+test('negative sentences, unknown tools and the line about reading the ad', async ({ page }) => {
+  await exampleAtReview(page);
+  await page.getByTestId('job-open').click();
+  await page.getByLabel('Text of the job ad').fill(`Support engineer
+You will not work with Angular, and Java is not required.
+Our stack: Zendesk, Intercom, SQL and Metabase. Tickets are tracked in Linear.`);
+  await expect(page.getByTestId('job-read-too')).toHaveText('This tool reads words, not their meaning: read the ad yourself too.');
+  await expect(page.getByText('Angular', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Java', { exact: true })).toHaveCount(0);
+  await page.getByTestId('job-negated').getByText('Read as not asked for (1)').click();
+  await expect(page.getByTestId('job-negated')).toContainText('You will not work with Angular, and Java is not required.');
+  await expect(item(page, 'words', 'Metabase')).toContainText('may be a tool, not in our list');
+  await expect(item(page, 'missing', 'Linear')).toHaveCount(1);
+});
+
 test('the ad is kept with its CV, can be deleted, and is never in the PDF', async ({ page }) => {
   await exampleAtReview(page);
   await page.getByTestId('job-open').click();

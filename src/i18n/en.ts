@@ -341,7 +341,11 @@ export const en = {
     missingTitle: 'In the ad, not in your CV',
     missingIntro: 'Only add a skill if it is true for you. You can undo it.',
     wordsTitle: 'Other words the ad repeats',
-    wordsIntro: 'Less certain: these words are not in our list, but the ad uses them several times. They may matter, or not.',
+    wordsIntro: 'Less certain: these words are not in our list. Some look like tools (written like “PHPUnit”, or listed next to known tools), others come up several times in the ad. They may matter, or not.',
+    unknownTool: 'may be a tool, not in our list',
+    readAdToo: 'This tool reads words, not their meaning: read the ad yourself too.',
+    negatedTitle: (n: number) => `Read as not asked for (${n})`,
+    negatedIntro: 'Sentences such as “Java not required” or “no driving licence needed”: the terms in them are not counted.',
     notInCv: 'Not in your CV',
     times: (n: number) => `${n} times in the ad`,
     add: 'Add to my skills',
@@ -358,7 +362,7 @@ export const en = {
     ignoredTitle: (n: number) => `Left out of the comparison (${n})`,
     ignoredIntro: 'Lines that look like the company description, pay and benefits, the application process or legal text.',
     limits:
-      'This looks for words, not meaning: it does not understand “not required”, and the same word can mean something else in your CV. Read the ad yourself, and only write what is true.',
+      'This looks for words, not meaning. It recognises simple negatives such as “not required”, but not every turn of phrase, and the same word can mean something else in your CV. Only write what is true.',
     kinds: { skill: 'Skill', tool: 'Tool', language: 'Language', diploma: 'Diploma or licence', soft: 'Quality' },
   },
   tips: {

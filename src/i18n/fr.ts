@@ -345,7 +345,11 @@ export const fr: Messages = {
     missingTitle: 'Dans l’offre, pas dans votre CV',
     missingIntro: 'Ajoutez une compétence seulement si c’est vrai pour vous. Vous pourrez annuler.',
     wordsTitle: 'Autres mots répétés dans l’offre',
-    wordsIntro: 'Moins sûr : ces mots ne sont pas dans notre liste, mais l’offre les emploie plusieurs fois. Ils comptent peut-être, ou pas.',
+    wordsIntro: 'Moins sûr : ces mots ne sont pas dans notre liste. Certains ressemblent à des outils (écrits comme « PHPUnit », ou cités à côté d’outils connus), d’autres reviennent plusieurs fois dans l’offre. Ils comptent peut-être, ou pas.',
+    unknownTool: 'peut-être un outil, absent de notre liste',
+    readAdToo: 'L’outil lit des mots, pas leur sens : lisez aussi l’offre vous-même.',
+    negatedTitle: (n) => `Lu comme non demandé (${n})`,
+    negatedIntro: 'Des phrases comme « Java non exigé » ou « pas besoin de permis » : leurs termes ne sont pas comptés.',
     notInCv: 'Pas dans votre CV',
     times: (n) => `${n} fois dans l’offre`,
     add: 'Ajouter à mes compétences',
@@ -362,7 +366,7 @@ export const fr: Messages = {
     ignoredTitle: (n) => `Laissé de côté (${n})`,
     ignoredIntro: 'Les lignes qui ressemblent à la présentation de l’entreprise, au salaire et aux avantages, à la candidature ou aux mentions légales.',
     limits:
-      'La comparaison cherche des mots, pas leur sens : elle ne comprend pas « non exigé », et un même mot peut avoir un autre sens dans votre CV. Lisez l’offre vous-même, et n’écrivez que ce qui est vrai.',
+      'La comparaison cherche des mots, pas leur sens. Elle reconnaît les négations simples comme « non exigé », mais pas toutes les tournures, et un même mot peut avoir un autre sens dans votre CV. N’écrivez que ce qui est vrai.',
     kinds: { skill: 'Compétence', tool: 'Outil', language: 'Langue', diploma: 'Diplôme ou permis', soft: 'Qualité' },
   },
   tips: {

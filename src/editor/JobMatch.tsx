@@ -173,6 +173,9 @@ export function JobMatch({ cv, ad, saveFailed, focusToken, onChange, onDelete, o
 
       {deferred.trim() ? (
         <div className="mt-6 space-y-8" data-testid="job-results">
+          <p className="text-[13px] font-medium text-ink" data-testid="job-read-too">
+            {t.job.readAdToo}
+          </p>
           {!hasTerms ? <p className="text-sm text-muted">{t.job.nothing}</p> : null}
 
           {found.length > 0 && (
@@ -221,7 +224,7 @@ export function JobMatch({ cv, ad, saveFailed, focusToken, onChange, onDelete, o
                         {addButton(w.label)}
                       </>
                     ),
-                    t.job.times(w.count),
+                    w.tool ? t.job.unknownTool : t.job.times(w.count),
                   ),
                 )}
               </ul>
@@ -239,6 +242,18 @@ export function JobMatch({ cv, ad, saveFailed, focusToken, onChange, onDelete, o
                       {t.job.show}
                     </button>
                   </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {result.negated.length > 0 && (
+            <details className="text-sm" data-testid="job-negated">
+              <summary className="cursor-pointer font-medium text-ink">{t.job.negatedTitle(result.negated.length)}</summary>
+              <p className="mt-1 text-[13px] text-muted">{t.job.negatedIntro}</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-muted">
+                {result.negated.map((line, i) => (
+                  <li key={i}>{line}</li>
                 ))}
               </ul>
             </details>
