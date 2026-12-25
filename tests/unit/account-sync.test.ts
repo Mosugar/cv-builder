@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetAccount, linkCvs, removeSyncedFromDevice, resolveConflict, syncOnce, type Remote, type RemoteRow, type WriteResult } from '../../src/account/sync';
 import { forgetOnDevice, readConflict, readSync, syncStatus, writeSync } from '../../src/account/syncState';
 import { emptyCV } from '../../src/cv/defaults';
-import { loadCV, loadLibrary, readRawCV, saveCV, saveLibrary } from '../../src/cv/storage';
+import { loadCV, loadLibrary, readRawCV, saveCV, saveLibrary, setFlushHook } from '../../src/cv/storage';
 import type { CV } from '../../src/cv/types';
 
 /** The account, as the database keeps it: one row per CV, with a version raised on each change. */
@@ -18,8 +18,11 @@ class FakeAccount implements Remote {
     this.go();
     return [...this.rows.values()].map((r) => ({ id: r.id, name: r.name, version: r.version, updated_at: r.updated_at }));
   }
+  /** Runs before a CV is returned, to simulate a slow network for that CV. */
+  beforeGet: (id: string) => Promise<void> = async () => {};
   async get(id: string) {
     this.go();
+    await this.beforeGet(id);
     const r = this.rows.get(id);
     return r ? structuredClone(r) : null;
   }
@@ -94,12 +97,44 @@ const remoteName = (row: RemoteRow | undefined) => ((row?.data as { cv: CV }).cv
 let account: FakeAccount;
 let phone: Device;
 let laptop: Device;
+/** Browser storage keys whose writes fail, as when storage is full. */
+const full = new Set<string>();
 
 beforeEach(() => {
   account = new FakeAccount();
   phone = new Device();
   laptop = new Device();
+  full.clear();
+  const setItem = Storage.prototype.setItem;
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key: string, value: string) {
+    if (full.has(key) || full.has('*')) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    setItem.call(this, key, value);
+  });
 });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  setFlushHook(() => {});
+});
+
+const headline = (id: string) => loadCV(id).contact.headline;
+const remoteHeadline = (id: string) => (account.rows.get(id)!.data as { cv: CV }).cv.contact.headline;
+
+/** The laptop has "a" (and "b") saved to the account; the phone changed them since. */
+async function changedOnPhone(ids = ['a']) {
+  await laptop.run(async () => {
+    for (const id of ids) addCv(id, cvNamed(`Zoé ${id}`, 'Laptop version'));
+    signIn();
+    linkCvs(ids, ids);
+    await syncOnce(account);
+  });
+  await phone.run(async () => {
+    signIn(true);
+    await syncOnce(account);
+    for (const id of ids) saveCV(id, cvNamed(`Zoé ${id}`, 'Phone version'));
+    await syncOnce(account);
+  });
+}
 
 describe('first sign-in', () => {
   it('sends nothing before the person chooses', async () => {
@@ -289,6 +324,22 @@ describe('checks both ways', () => {
   });
 });
 
+describe('the account’s limit', () => {
+  it('a 21st CV is not sent: it stays on this device, and the person is told', async () => {
+    await laptop.run(async () => {
+      const ids = Array.from({ length: 21 }, (_, i) => `cv${i}`);
+      for (const id of ids) addCv(id, cvNamed(id));
+      signIn();
+      linkCvs(ids, ids);
+      const result = await syncOnce(account);
+      expect(result.notices).toContainEqual({ kind: 'limit', id: 'cv20' });
+      expect(syncStatus(readSync(), 'cv20', '')).toBe('pending');
+      expect(fullName('cv20')).toBe('cv20');
+    });
+    expect(account.rows.size).toBe(20);
+  });
+});
+
 describe('signing out', () => {
   it('"remove" takes away only the CVs fully saved to the account', async () => {
     await laptop.run(async () => {
@@ -303,6 +354,156 @@ describe('signing out', () => {
       forgetAccount();
       expect(loadLibrary().cvs.map((c) => c.id).sort()).toEqual(['b', 'c']);
       expect(readSync()).toBeNull();
+    });
+  });
+});
+
+describe('storage full on this device', () => {
+  it('taking the account’s newer version: nothing is recorded, and the old CV is never sent over the new one', async () => {
+    await changedOnPhone();
+    await laptop.run(async () => {
+      full.add('cv-builder:cv:a');
+      const result = await syncOnce(account);
+      expect(result.notices).toContainEqual({ kind: 'storageFull', id: 'a' });
+      expect(result.changed).toEqual([]);
+      expect(headline('a')).toBe('Laptop version');
+      expect(readSync()!.cvs.a!.version).toBe(1);
+      full.clear();
+      await syncOnce(account);
+      expect(headline('a')).toBe('Phone version');
+      await syncOnce(account);
+    });
+    expect(remoteHeadline('a')).toBe('Phone version');
+    expect(account.rows.get('a')!.version).toBe(2);
+  });
+
+  it('when the list of CVs cannot be saved, the CV is put back as it was', async () => {
+    await changedOnPhone();
+    await laptop.run(async () => {
+      full.add('cv-builder:index');
+      const result = await syncOnce(account);
+      expect(result.notices).toContainEqual({ kind: 'storageFull', id: 'a' });
+      expect(headline('a')).toBe('Laptop version');
+      expect(readSync()!.cvs.a!.version).toBe(1);
+      full.clear();
+      await syncOnce(account);
+      await syncOnce(account);
+      expect(headline('a')).toBe('Phone version');
+    });
+    expect(remoteHeadline('a')).toBe('Phone version');
+  });
+
+  it('when the account’s version cannot be kept aside, no conflict is recorded and nothing is sent', async () => {
+    await changedOnPhone();
+    await laptop.run(async () => {
+      saveCV('a', cvNamed('Zoé a', 'Laptop edit'));
+      full.add('cv-builder:conflict:a');
+      const result = await syncOnce(account);
+      expect(result.notices).toContainEqual({ kind: 'storageFull', id: 'a' });
+      expect(readSync()!.conflicts).toEqual([]);
+      expect(headline('a')).toBe('Laptop edit');
+      await syncOnce(account);
+      expect(remoteHeadline('a')).toBe('Phone version');
+      full.clear();
+      await syncOnce(account);
+      expect(readSync()!.conflicts).toEqual(['a']);
+    });
+    expect(remoteHeadline('a')).toBe('Phone version');
+  });
+
+  it('when the sync state cannot be saved, the next sync does not send the old CV', async () => {
+    await changedOnPhone();
+    await laptop.run(async () => {
+      full.add('cv-builder:sync');
+      const result = await syncOnce(account);
+      expect(result.notices).toContainEqual({ kind: 'storageFull', id: '' });
+      full.clear();
+      await syncOnce(account);
+      await syncOnce(account);
+      expect(headline('a')).toBe('Phone version');
+    });
+    expect(remoteHeadline('a')).toBe('Phone version');
+    expect(account.rows.get('a')!.version).toBe(2);
+  });
+
+  it.each([
+    ['account', 'cv-builder:cv:a'],
+    ['account', 'cv-builder:index'],
+    ['both', 'cv-builder:index'],
+    ['both', '*'],
+  ] as const)('choosing "%s" with %s full keeps the conflict and changes nothing', async (choice, key) => {
+    await changedOnPhone();
+    await laptop.run(async () => {
+      saveCV('a', cvNamed('Zoé a', 'Laptop edit'));
+      await syncOnce(account);
+      expect(readSync()!.conflicts).toEqual(['a']);
+      full.add(key);
+      const result = resolveConflict('a', choice, (n) => `${n} (this device)`);
+      full.clear();
+      expect(result.ok).toBe(false);
+      expect(result.changed).toEqual([]);
+      expect(readSync()!.conflicts).toEqual(['a']);
+      expect(readConflict('a')).not.toBeNull();
+      expect(loadLibrary().cvs.map((c) => c.id)).toEqual(['a']);
+      expect(headline('a')).toBe('Laptop edit');
+      await syncOnce(account);
+    });
+    expect(remoteHeadline('a')).toBe('Phone version');
+  });
+
+  it('a CV from the account is never added to the list if its content could not be saved', async () => {
+    account.rows.set('new', { id: 'new', name: '', version: 1, updated_at: new Date().toISOString(), data: { app: 'cv-builder', schemaVersion: 2, cv: { contact: { fullName: 'From the account' } } } });
+    await laptop.run(async () => {
+      signIn(true);
+      full.add('cv-builder:cv:new');
+      const result = await syncOnce(account);
+      expect(result.notices).toContainEqual({ kind: 'storageFull', id: 'new' });
+      expect(loadLibrary().cvs.some((c) => c.id === 'new')).toBe(false);
+      expect(readSync()!.cvs.new).toBeUndefined();
+      full.clear();
+      await syncOnce(account);
+      expect(fullName('new')).toBe('From the account');
+    });
+  });
+});
+
+describe('typing during a sync', () => {
+  it('an edit made while the account’s versions download becomes a conflict, never an overwrite', async () => {
+    await changedOnPhone(['a', 'b']);
+    await laptop.run(async () => {
+      // The open editor holds "a" and saves its pending change when asked, as the real one does.
+      let pending: CV | null = null;
+      setFlushHook(() => {
+        if (pending) saveCV('a', pending);
+        pending = null;
+      });
+      account.beforeGet = async (id) => {
+        if (id === 'b') pending = cvNamed('Zoé a', 'Typed during the sync');
+      };
+      const result = await syncOnce(account);
+      account.beforeGet = async () => {};
+      // The editor saves whatever it still holds.
+      if (pending) saveCV('a', pending);
+      expect(result.notices).toContainEqual({ kind: 'conflict', id: 'a' });
+      expect(headline('a')).toBe('Typed during the sync');
+      expect(headline('b')).toBe('Phone version');
+      await syncOnce(account);
+    });
+    expect(remoteHeadline('a')).toBe('Phone version');
+  });
+
+  it('the changes are applied in one step, after everything was fetched', async () => {
+    await changedOnPhone(['a', 'b']);
+    await laptop.run(async () => {
+      const seen: string[] = [];
+      account.beforeGet = async (id) => {
+        seen.push(`${id}:${headline('a')}`);
+      };
+      const applied: string[][] = [];
+      await syncOnce(account, (changed) => applied.push(changed));
+      // While "b" was being fetched, "a" had not been replaced yet.
+      expect(seen).toEqual(['a:Laptop version', 'b:Laptop version']);
+      expect(applied).toEqual([['a', 'b']]);
     });
   });
 });

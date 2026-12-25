@@ -324,3 +324,106 @@ test('an expired session: nothing on this device is touched, and the status asks
   // The link is kept, so signing in again sends the change.
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cv-builder:sync') || 'null')?.cvs?.cv1?.remote)).toBe('cv1');
 });
+
+/** A laptop with two CVs saved to the account, "a" open; another device then changed both. */
+async function twoCvsChangedElsewhere(page: Page) {
+  const user = await newUser();
+  await open(page, { session: user.session, cvs: [{ id: 'a', fullName: 'Zoé A', headline: 'Laptop A' }, { id: 'b', fullName: 'Zoé B', headline: 'Laptop B' }] });
+  const choice = page.getByRole('dialog', { name: /Which CVs/ });
+  await choice.getByLabel('Zoé A').check();
+  await choice.getByLabel('Zoé B').check();
+  await choice.getByRole('button', { name: 'Save the ticked CVs' }).click();
+  await expect.poll(async () => (await rows(user)).length).toBe(2);
+  await expect(cloud(page)).toHaveAttribute('data-status', 'synced');
+  for (const id of ['a', 'b']) {
+    const cv = { contact: { fullName: `Zoé ${id.toUpperCase()}`, headline: `Phone ${id.toUpperCase()}`, email: '', phone: '', location: '' } };
+    await user.client.from('cvs').update({ data: { app: 'cv-builder', schemaVersion: 2, cv } }).eq('id', id).throwOnError();
+  }
+  // "b" downloads slowly; "a" is fast.
+  let releaseB: () => void = () => {};
+  const bArrived = new Promise<void>((resolve) => (releaseB = resolve));
+  let bRequested: () => void = () => {};
+  const bAsked = new Promise<void>((resolve) => (bRequested = resolve));
+  await page.route('**/rest/v1/cvs?*', async (route) => {
+    const url = decodeURIComponent(route.request().url());
+    if (route.request().method() === 'GET' && url.includes('id=eq.b') && url.includes('data')) {
+      bRequested();
+      await bArrived;
+    }
+    await route.continue();
+  });
+  const syncNow = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  return { user, releaseB, bAsked, syncNow };
+}
+
+test('slow network: both CVs come down together, and the open one is reopened in place', async ({ page }) => {
+  const { user, releaseB, bAsked, syncNow } = await twoCvsChangedElsewhere(page);
+  await syncNow();
+  await bAsked;
+  // While "b" is still on its way, nothing has been replaced, on screen or in storage.
+  await expect(form(page).getByLabel(/Job title or headline/)).toHaveValue('Laptop A');
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => localStorage.getItem('cv-builder:cv:a'))).toContain('Laptop A');
+  releaseB();
+  await expect(form(page).getByLabel(/Job title or headline/)).toHaveValue('Phone A');
+  await expect(cloud(page)).toHaveAttribute('data-status', 'synced');
+  await openLibrary(page);
+  await library(page).getByRole('button', { name: /^Zoé B/ }).click();
+  await expect(form(page).getByLabel(/Job title or headline/)).toHaveValue('Phone B');
+  expect((await rows(user)).map((r) => r.headline)).toEqual(['Phone A', 'Phone B']);
+});
+
+test('typing in the open CV during a slow sync becomes a conflict, never an overwrite', async ({ page }) => {
+  const { user, releaseB, bAsked, syncNow } = await twoCvsChangedElsewhere(page);
+  await syncNow();
+  await bAsked;
+  await form(page).getByLabel(/Job title or headline/).fill('Typed during the sync');
+  releaseB();
+  await expect(page.getByTestId('conflict-banner')).toBeVisible();
+  await expect(form(page).getByLabel(/Job title or headline/)).toHaveValue('Typed during the sync');
+  // Later syncs never send it over the other device's version.
+  await page.waitForTimeout(2500);
+  await syncNow();
+  await page.waitForTimeout(1500);
+  expect((await rows(user)).map((r) => r.headline)).toEqual(['Phone A', 'Phone B']);
+  await openLibrary(page);
+  await expect(rowOf(page, 'Zoé A').getByTestId('sync-status')).toHaveText('Two versions');
+  await library(page).getByRole('button', { name: /^Zoé B/ }).click();
+  await expect(form(page).getByLabel(/Job title or headline/)).toHaveValue('Phone B');
+});
+
+test('two tabs: only one syncs at a time, and the other reopens what it changed', async ({ context }) => {
+  const user = await newUser();
+  const first = await context.newPage();
+  await open(first, { session: user.session, cvs: [{ id: 'a', fullName: 'Zoé A', headline: 'One' }] });
+  await first.getByRole('dialog', { name: /Which CVs/ }).getByLabel('Zoé A').check();
+  await first.getByRole('button', { name: 'Save the ticked CVs' }).click();
+  await expect(cloud(first)).toHaveAttribute('data-status', 'synced');
+  const second = await context.newPage();
+  await second.goto('./en/editor');
+  await expect(cloud(second)).toHaveAttribute('data-status', 'synced');
+
+  // Each sync starts by listing the account's CVs; that answer is slowed down.
+  const starts: Array<{ tab: string; at: number }> = [];
+  for (const [tab, page] of [['first', first], ['second', second]] as const) {
+    await page.route('**/rest/v1/cvs?*', async (route) => {
+      const url = decodeURIComponent(route.request().url());
+      if (route.request().method() === 'GET' && url.includes('order=updated_at')) {
+        starts.push({ tab, at: Date.now() });
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      await route.continue();
+    });
+  }
+  const cv = { contact: { fullName: 'Zoé A', headline: 'Two', email: '', phone: '', location: '' } };
+  await user.client.from('cvs').update({ data: { app: 'cv-builder', schemaVersion: 2, cv } }).eq('id', 'a').throwOnError();
+  // Both tabs come back online at the same moment, so both want to sync.
+  await context.setOffline(true);
+  await context.setOffline(false);
+  await expect.poll(() => new Set(starts.map((s) => s.tab)).size, { timeout: 15_000 }).toBe(2);
+  const [a, b] = [...starts].sort((x, y) => x.at - y.at);
+  expect(b!.at - a!.at).toBeGreaterThanOrEqual(950);
+  // Both tabs show the new version, without a reload.
+  await expect(form(first).getByLabel(/Job title or headline/)).toHaveValue('Two');
+  await expect(form(second).getByLabel(/Job title or headline/)).toHaveValue('Two');
+});

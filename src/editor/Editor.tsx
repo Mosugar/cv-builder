@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, ChevronDown, Cloud, CloudOff, Eye, Loader2, PencilLine, Redo2, Sparkles, TriangleAlert, Undo2, X } from 'lucide-react';
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { AccountView } from '../account/AccountUi';
 import type { AccountState } from '../account/client';
 import { SYNCED } from '../account/gate';
@@ -911,11 +912,14 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   }, []);
 
   useEffect(() => {
+    // Rendered at once: the editor holding the old version is gone before anything else can happen.
     const onSynced = (e: Event) => {
       const changed = (e as CustomEvent<{ changed?: string[] }>).detail?.changed ?? [];
       const lib = loadLibrary();
-      setLibrary({ ...lib, cvs: [...lib.cvs] });
-      if (changed.includes(activeRef.current)) setReload((n) => n + 1);
+      flushSync(() => {
+        setLibrary({ ...lib, cvs: [...lib.cvs] });
+        if (changed.includes(activeRef.current)) setReload((n) => n + 1);
+      });
     };
     window.addEventListener(SYNCED, onSynced);
     return () => window.removeEventListener(SYNCED, onSynced);

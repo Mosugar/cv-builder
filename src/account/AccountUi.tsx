@@ -9,7 +9,7 @@ import { ConfirmDialog, type ConfirmRequest } from '../editor/ConfirmDialog';
 import type { ToastData } from '../editor/Toast';
 import { useI18n } from '../i18n';
 import { privacyPath } from '../site/routes';
-import type { Account, AccountCv, AccountState } from './client';
+import { StorageFullError, type Account, type AccountCv, type AccountState } from './client';
 import { hashOf, readConflict, readSync } from './syncState';
 
 export type AccountView = { kind: 'account' } | { kind: 'signOut' } | { kind: 'conflict'; id: string };
@@ -320,8 +320,9 @@ function Conflict({ id, account, onClose, notify }: { id: string; account: Accou
     try {
       await account.resolve(id, choice, t.account.deviceCopy);
       notify({ message: (m) => m.account.kept });
-    } catch {
-      notify({ message: (m) => m.account.actionFailed, tone: 'error' });
+    } catch (e) {
+      if (e instanceof StorageFullError) notify({ message: (m) => m.account.notices.storageFull, tone: 'error', duration: 15000 });
+      else notify({ message: (m) => m.account.actionFailed, tone: 'error' });
     }
   };
   const when = new Date(copy.updatedAt).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -368,7 +369,7 @@ export default function AccountUi({ account, state, view, setView, notify, title
     const first = state.notices[0]!;
     notify({
       message: (m) => (first.kind === 'downloaded' ? m.account.notices.downloaded(first.count) : m.account.notices[first.kind]),
-      tone: first.kind === 'invalidLocal' || first.kind === 'tooBig' || first.kind === 'invalidRemote' ? 'error' : 'info',
+      tone: first.kind === 'invalidLocal' || first.kind === 'tooBig' || first.kind === 'invalidRemote' || first.kind === 'storageFull' ? 'error' : 'info',
       duration: 10000,
     });
   }, [state.notices, notify]);

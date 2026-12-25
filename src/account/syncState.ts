@@ -2,7 +2,7 @@
 // one at the last sync. Kept apart from the CVs, so a CV file is the same with or without an account.
 import { readRawCV } from '../cv/storage';
 
-const SYNC_KEY = 'cv-builder:sync';
+export const SYNC_KEY = 'cv-builder:sync';
 const CONFLICT_PREFIX = 'cv-builder:conflict:';
 
 export interface SyncEntry {

@@ -9,8 +9,9 @@ import { LOCAL_CHANGE, loadCV, loadLibrary } from '../cv/storage';
 import type { Lang } from '../cv/types';
 import { editorPath } from '../site/routes';
 import { AUTH_KEY, PENDING_KEY, SUPABASE_KEY, SUPABASE_URL, SYNCED } from './gate';
+import { withSyncLock } from './lock';
 import { forgetAccount, linkCvs, removeSyncedFromDevice, resolveConflict, syncOnce, type Choice, type Notice, type Remote, type RemoteRow, type WriteResult } from './sync';
-import { readSync, writeSync } from './syncState';
+import { SYNC_KEY, readSync, writeSync, type SyncMeta } from './syncState';
 
 export interface AccountState {
   phase: 'starting' | 'signedOut' | 'signedIn' | 'expired';
@@ -28,6 +29,21 @@ export interface AccountState {
 }
 
 class OfflineError extends Error {}
+/** This browser's storage is full: nothing was changed. */
+export class StorageFullError extends Error {}
+
+/** Tells the editor which CVs changed; it reopens the open one at once. */
+function announce(changed: string[]) {
+  window.dispatchEvent(new CustomEvent(SYNCED, { detail: { changed } }));
+}
+
+/** CVs whose synced version changed between two states written by another tab. */
+function changedBetween(before: SyncMeta | null, after: SyncMeta | null): string[] {
+  if (!after) return [];
+  return Object.entries(after.cvs)
+    .filter(([id, e]) => before?.cvs[id]?.version !== e.version || before?.cvs[id]?.hash !== e.hash)
+    .map(([id]) => id);
+}
 
 const SYNC_DELAY = 1500;
 const PULL_EVERY = 60_000;
@@ -168,6 +184,19 @@ export class Account {
     window.addEventListener(LOCAL_CHANGE, this.soon);
     window.addEventListener('online', this.onOnline);
     window.addEventListener('offline', this.onOffline);
+    // Another tab synced: the CVs it replaced are reopened here too.
+    window.addEventListener('storage', (e) => {
+      if (e.key !== SYNC_KEY) return;
+      const parse = (v: string | null) => {
+        try {
+          return v ? (JSON.parse(v) as SyncMeta) : null;
+        } catch {
+          return null;
+        }
+      };
+      const changed = changedBetween(parse(e.oldValue), parse(e.newValue));
+      if (changed.length) announce(changed);
+    });
     document.addEventListener('visibilitychange', this.onVisible);
     window.setInterval(() => {
       if (document.visibilityState === 'visible') this.soon(0);
@@ -220,9 +249,9 @@ export class Account {
   private async run() {
     this.set({ syncing: true });
     try {
-      const result = await syncOnce(this.remote);
+      // One tab at a time; the editor reopens a replaced CV in the same step as the change.
+      const result = await withSyncLock(() => syncOnce(this.remote, announce));
       this.set({ offline: false, failed: false, lastSync: Date.now(), notices: result.notices });
-      if (result.changed.length) window.dispatchEvent(new CustomEvent(SYNCED, { detail: { changed: result.changed } }));
     } catch (e) {
       if (e instanceof OfflineError || (typeof navigator !== 'undefined' && navigator.onLine === false)) this.set({ offline: true });
       else if ((e as { status?: number }).status === 401) this.set({ phase: 'expired' });
@@ -262,10 +291,15 @@ export class Account {
     await this.sync();
   }
 
+  /** Throws StorageFullError when this browser's storage is full; then nothing changed. */
   async resolve(localId: string, choice: Choice, copyName: (name: string) => string) {
     await this.running;
-    const changed = resolveConflict(localId, choice, copyName);
-    if (changed.length) window.dispatchEvent(new CustomEvent(SYNCED, { detail: { changed } }));
+    const result = await withSyncLock(async () => {
+      const r = resolveConflict(localId, choice, copyName);
+      if (r.changed.length) announce(r.changed);
+      return r;
+    });
+    if (!result.ok) throw new StorageFullError();
     this.set({ notices: [] });
     await this.sync();
   }
@@ -278,7 +312,7 @@ export class Account {
     forgetAccount();
     await this.client.auth.signOut({ scope: 'local' });
     this.set({ phase: 'signedOut', email: '', needsChoice: false, notices: [] });
-    window.dispatchEvent(new CustomEvent(SYNCED, { detail: { changed: [] } }));
+    announce([]);
     this.leaving = false;
     return result;
   }
@@ -356,7 +390,7 @@ export class Account {
     forgetAccount();
     await this.client.auth.signOut({ scope: 'local' });
     this.set({ phase: 'signedOut', email: '', needsChoice: false, notices: [] });
-    window.dispatchEvent(new CustomEvent(SYNCED, { detail: { changed: [] } }));
+    announce([]);
     this.leaving = false;
     return true;
   }
