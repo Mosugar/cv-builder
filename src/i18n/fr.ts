@@ -540,7 +540,7 @@ export const fr: Messages = {
     bringBack: 'Le récupérer sur cet appareil',
     deleteCv: (title: string) => `Supprimer « ${title} » de mon compte`,
     deleteCvTitle: 'Supprimer ce CV de votre compte ?',
-    deleteCvBody: 'Il est supprimé de votre compte tout de suite, et de vos autres appareils à leur prochaine synchronisation, sauf s’il y a été modifié. Une copie sur cet appareil reste ici, sur cet appareil uniquement.',
+    deleteCvBody: 'Il est supprimé de votre compte tout de suite. Les copies déjà présentes sur vos appareils, y compris celui-ci, ne sont pas supprimées : elles y restent, sur cet appareil uniquement.',
     deleteCvOk: 'Supprimer de mon compte',
     cvDeleted: 'Supprimé de votre compte.',
     exportAll: 'Tout télécharger (ZIP)',

@@ -536,7 +536,7 @@ export const en = {
     bringBack: 'Get it on this device',
     deleteCv: (title: string) => `Delete “${title}” from my account`,
     deleteCvTitle: 'Delete this CV from your account?',
-    deleteCvBody: 'It is deleted from your account now, and from your other devices at their next sync, unless it was changed there. A copy on this device stays here, on this device only.',
+    deleteCvBody: 'It is deleted from your account now. Copies already on your devices, this one included, are not deleted: they stay there, on that device only.',
     deleteCvOk: 'Delete from my account',
     cvDeleted: 'Deleted from your account.',
     exportAll: 'Download everything (ZIP)',
