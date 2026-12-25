@@ -12,13 +12,16 @@ import {
   addImportedCV,
   clearSavedCV,
   loadCV,
+  loadJobAd,
   loadLibrary,
   readRawCV,
   removeSavedCV,
   saveCV,
+  saveJobAd,
   saveLibrary,
   writeRawCV,
   type CvMeta,
+  type JobAd,
   type Library,
 } from '../cv/storage';
 import type { CV, Lang, Paper } from '../cv/types';
@@ -148,6 +151,9 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [colorPick, setColorPick] = useState<ColorPick | null>(null);
   const [fitting, setFitting] = useState(false);
+  const [jobAd, setJobAd] = useState<JobAd | null>(() => loadJobAd(id));
+  const [jobOpen, setJobOpen] = useState(false);
+  const [jobSaveFailed, setJobSaveFailed] = useState(false);
   const cvRef = useRef(cv);
   const statusRef = useRef(status);
   useEffect(() => {
@@ -347,6 +353,27 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
     } else apply();
   };
 
+  // The job ad is saved on every change, apart from the CV: it never reaches the PDF, the Word file or the export.
+  const updateJobAd = (ad: JobAd | null) => {
+    setJobAd(ad);
+    setJobSaveFailed(!saveJobAd(id, ad));
+  };
+  const deleteJobAd = () => {
+    const previous = jobAd;
+    updateJobAd(null);
+    showToast({ message: (m) => m.job.deleted, action: { label: (m) => m.editor.undo, onClick: () => updateJobAd(previous) }, duration: 15000 });
+  };
+  // Adding a skill is always the user's choice, and one step that "Undo" takes back.
+  const addSkill = (name: string) => {
+    dispatch({ type: 'add', section: 'skills', init: { name } });
+    showToast({
+      message: (m) => m.job.added(name),
+      action: { label: (m) => m.editor.undo, onClick: () => dispatch({ type: 'undo' }) },
+      duration: 15000,
+      revision: state.revision + 1,
+    });
+  };
+
   const clearData = () =>
     setConfirm({
       title: t.editor.confirmClearTitle,
@@ -356,6 +383,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
       onConfirm: () => {
         dispatch({ type: 'clear' });
         clearSavedCV(id);
+        setJobAd(null);
         showToast({ message: (m) => m.editor.cleared });
       },
     });
@@ -591,6 +619,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
               leftovers={leftovers}
               goToField={goToField}
               onDeleteEntry={(section, id) => dispatch({ type: 'remove', section, id })}
+              job={{ ad: jobAd, open: jobOpen, setOpen: setJobOpen, saveFailed: jobSaveFailed, onChange: updateJobAd, onDelete: deleteJobAd, onAddSkill: addSkill }}
             />
           )}
           </FocusContext.Provider>
@@ -763,6 +792,7 @@ const requestedImport = () => new URLSearchParams(window.location.search).has('i
 interface Deleted {
   meta: CvMeta;
   raw: string | null;
+  jobAd: JobAd | null;
   index: number;
   wasActive: boolean;
 }
@@ -801,6 +831,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   const restore = (d: Deleted) =>
     update((lib) => {
       if (d.raw) writeRawCV(d.meta.id, d.raw);
+      if (d.jobAd) saveJobAd(d.meta.id, d.jobAd);
       lib.cvs.splice(Math.min(d.index, lib.cvs.length), 0, d.meta);
       if (d.wasActive) lib.active = d.meta.id;
       // A CV created only because the last one was deleted is dropped again if still empty.
@@ -824,6 +855,9 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
         if (!source) return;
         const copy = newId();
         if (!saveCV(copy, loadCV(cvId, lang))) return notify({ message: (m) => m.editor.saveFailed, tone: 'error' });
+        // A copy made to tailor the CV keeps the job ad it was compared with.
+        const ad = loadJobAd(cvId);
+        if (ad) saveJobAd(copy, ad);
         const index = lib.cvs.findIndex((c) => c.id === cvId);
         lib.cvs.splice(index + 1, 0, { id: copy, name: t.library.copyOf(titleOf(source)), updatedAt: Date.now(), welcomed: true });
         notify({ message: (m) => m.library.duplicated });
@@ -838,7 +872,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
         const index = lib.cvs.findIndex((c) => c.id === cvId);
         if (index === -1) return;
         const meta = lib.cvs[index]!;
-        const deleted: Deleted = { meta, raw: readRawCV(cvId), index, wasActive: lib.active === cvId };
+        const deleted: Deleted = { meta, raw: readRawCV(cvId), jobAd: loadJobAd(cvId), index, wasActive: lib.active === cvId };
         const title = titleOf(meta);
         removeSavedCV(cvId);
         lib.cvs.splice(index, 1);

@@ -7,6 +7,8 @@ export const LEGACY_KEY = 'cv-builder:data';
 const INDEX_KEY = 'cv-builder:index';
 const CV_PREFIX = 'cv-builder:cv:';
 const BACKUP_PREFIX = 'cv-builder:unreadable-backup';
+/** The job ad pasted in "Compare with a job ad", kept apart so it never reaches the CV itself. */
+const JOB_PREFIX = 'cv-builder:job:';
 
 export interface CvMeta {
   id: string;
@@ -167,6 +169,7 @@ export function removeSavedCV(id: string): void {
   try {
     ls?.removeItem(cvKey(id));
     ls?.removeItem(`${BACKUP_PREFIX}:${id}`);
+    ls?.removeItem(JOB_PREFIX + id);
   } catch {
     // ignore
   }
@@ -216,4 +219,37 @@ export function addImportedCV(library: Library, cv: CV): string | null {
   if (!library.cvs.some((c) => c.id === id)) library.cvs.push({ id, name: '', updatedAt: Date.now(), welcomed: true });
   library.active = id;
   return id;
+}
+
+export interface JobAd {
+  text: string;
+  /** Items the user hid from the comparison. */
+  hidden: string[];
+}
+
+export const MAX_JOB_AD = 20_000;
+
+/** The job ad saved with one CV, or null. */
+export function loadJobAd(id: string): JobAd | null {
+  try {
+    const data = JSON.parse(storage()?.getItem(JOB_PREFIX + id) ?? 'null') as Partial<JobAd> | null;
+    if (!data || typeof data.text !== 'string') return null;
+    const hidden = Array.isArray(data.hidden) ? data.hidden.filter((h): h is string => typeof h === 'string').slice(0, 500) : [];
+    return { text: data.text.slice(0, MAX_JOB_AD), hidden };
+  } catch {
+    return null;
+  }
+}
+
+/** Saves or, with null, deletes the job ad of one CV. Returns false when storage is full or blocked. */
+export function saveJobAd(id: string, ad: JobAd | null): boolean {
+  const ls = storage();
+  if (!ls) return false;
+  try {
+    if (ad) ls.setItem(JOB_PREFIX + id, JSON.stringify(ad));
+    else ls.removeItem(JOB_PREFIX + id);
+    return true;
+  } catch {
+    return false;
+  }
 }

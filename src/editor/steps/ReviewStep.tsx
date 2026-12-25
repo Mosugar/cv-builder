@@ -1,11 +1,112 @@
-import { AlertTriangle, ArrowRight, CheckCircle2, Info, Loader2, Sparkles, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CheckCircle2, FileSearch, Info, Loader2, Sparkles, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { runChecks, type Check, type StepId } from '../../cv/checks';
 import type { ExampleField } from '../../cv/exampleTracking';
+import type { JobAd } from '../../cv/storage';
 import type { CV, ListSection } from '../../cv/types';
 import { useI18n } from '../../i18n';
 import type { Messages } from '../../i18n/en';
 import type { PdfStatus } from '../usePdf';
 import { StepHeader } from './common';
+
+/** What the review needs for "Compare with a job ad"; the state lives in the editor, so it survives a trip to a field. */
+export interface JobApi {
+  ad: JobAd | null;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  saveFailed: boolean;
+  onChange: (ad: JobAd | null) => void;
+  onDelete: () => void;
+  onAddSkill: (name: string) => void;
+}
+
+type JobModule = typeof import('../JobMatch');
+// The comparison and its word list are only downloaded when the panel is first opened.
+let jobModule: JobModule | null = null;
+const loadJobMatch = () => import('../JobMatch').then((m) => (jobModule = m));
+
+function JobSection({ cv, job, goToField }: { cv: CV; job: JobApi; goToField: (f: ExampleField) => void }) {
+  const { t } = useI18n();
+  const [mod, setMod] = useState<JobModule | null>(jobModule);
+  const [status, setStatus] = useState<'idle' | 'loading' | 'error'>('idle');
+  // Increases each time the panel is opened, so it moves the focus to the ad only then.
+  const [focusToken, setFocusToken] = useState(0);
+  const openButton = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(job.open);
+
+  // Closing gives the focus back to the button that opened the panel.
+  useEffect(() => {
+    if (wasOpen.current && !job.open) openButton.current?.focus();
+    wasOpen.current = job.open;
+  }, [job.open]);
+
+  const load = () => {
+    setStatus('loading');
+    loadJobMatch().then(
+      (m) => {
+        setMod(m);
+        setStatus('idle');
+      },
+      () => setStatus('error'),
+    );
+  };
+  const open = () => {
+    setFocusToken((n) => n + 1);
+    job.setOpen(true);
+    if (!mod) load();
+  };
+
+  if (!job.open) {
+    return (
+      <section aria-labelledby="job-open-title" className="mb-8 rounded-lg border border-line bg-surface p-4">
+        <h3 id="job-open-title" className="flex items-center gap-2 text-sm font-semibold text-ink">
+          <FileSearch className="size-4 text-accent-text" aria-hidden />
+          {t.job.open}
+        </h3>
+        <p className="mt-1 text-sm text-muted">{t.job.openIntro}</p>
+        {job.ad?.text ? <p className="mt-1 text-[13px] text-muted">{t.job.savedNote}</p> : null}
+        <button ref={openButton} type="button" className="btn-outline mt-3" onClick={open} data-testid="job-open">
+          {t.job.open}
+        </button>
+      </section>
+    );
+  }
+
+  return (
+    <div className="mb-8 rounded-lg border border-line bg-surface p-4">
+      {mod ? (
+        <mod.JobMatch
+          cv={cv}
+          ad={job.ad}
+          saveFailed={job.saveFailed}
+          focusToken={focusToken}
+          onChange={job.onChange}
+          onDelete={job.onDelete}
+          onClose={() => job.setOpen(false)}
+          onAddSkill={job.onAddSkill}
+          goToField={goToField}
+        />
+      ) : status === 'error' || status === 'idle' ? (
+        <div role="alert" className="text-sm text-ink">
+          <p>{t.job.loadFailed}</p>
+          <div className="mt-3 flex gap-2">
+            <button type="button" className="btn-outline" onClick={load}>
+              {t.job.retry}
+            </button>
+            <button type="button" className="btn-ghost" onClick={() => job.setOpen(false)}>
+              {t.job.close}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p role="status" className="flex items-center gap-2 text-sm text-muted">
+          <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
+          {t.job.loading}
+        </p>
+      )}
+    </div>
+  );
+}
 
 function countWords(cv: CV): number {
   const parts: string[] = [cv.summary, ...Object.values(cv.contact)];
@@ -72,6 +173,7 @@ export function ReviewStep({
   leftovers,
   goToField,
   onDeleteEntry,
+  job,
 }: {
   cv: CV;
   pageCount: number | null;
@@ -80,6 +182,7 @@ export function ReviewStep({
   leftovers: ExampleField[];
   goToField: (f: ExampleField) => void;
   onDeleteEntry: (section: ListSection, id: string) => void;
+  job: JobApi;
 }) {
   const { t } = useI18n();
   const checks = runChecks(cv, pageCount);
@@ -172,6 +275,8 @@ export function ReviewStep({
           </ul>
         </section>
       )}
+
+      <JobSection cv={cv} job={job} goToField={goToField} />
 
       {warnings.length === 0 ? (
         <p className="flex items-start gap-2.5 rounded-lg bg-surface p-4 text-ink" role="status">
