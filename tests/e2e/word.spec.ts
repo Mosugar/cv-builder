@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { strFromU8, unzipSync } from 'fflate';
-import { downloadPdf, goToStep, openEmptyEditor } from './helpers';
+import { downloadPdf, goToStep, openEmptyEditor, pdfText } from './helpers';
 
 /** Collects every request that leaves this site, and the requests for the Word code. */
 function watch(page: Page) {
@@ -54,6 +54,20 @@ test('the Word file is downloaded from the menu next to the PDF button, and its 
   await expect(page.getByText('Your Word file has been downloaded.')).toBeVisible();
   expect(seen.word).toHaveLength(1);
   expect(seen.outside).toEqual([]);
+});
+
+test('only the download filenames use ASCII spellings of Latin letters', async ({ page }) => {
+  await openEmptyEditor(page);
+  await page.getByLabel('Full name').fill('Søren Łukasz');
+
+  const pdf = await downloadPdf(page);
+  expect(pdf).toMatch(/CV-Soren-Lukasz\.pdf$/);
+  expect(pdfText(pdf)).toContain('Søren Łukasz');
+
+  await page.getByTestId('download-formats').click();
+  const word = await saveDownload(page, () => page.getByRole('button', { name: 'Word (.docx)' }).click());
+  expect(word.name).toBe('CV-Soren-Lukasz.docx');
+  expect(word.text).toContain('Søren Łukasz');
 });
 
 test('the same warning about example content comes first, but not the one about characters the PDF cannot show', async ({ page }) => {
