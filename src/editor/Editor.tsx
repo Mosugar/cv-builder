@@ -1,5 +1,11 @@
-import { ArrowLeft, ArrowRight, Check, ChevronDown, Eye, Loader2, PencilLine, Redo2, Sparkles, Undo2, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, Cloud, CloudOff, Eye, Loader2, PencilLine, Redo2, Sparkles, TriangleAlert, Undo2, X } from 'lucide-react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import type { AccountView } from '../account/AccountUi';
+import type { AccountState } from '../account/client';
+import { SYNCED } from '../account/gate';
+import { forgetOnDevice, readSync, relink, syncStatus, type SyncEntry } from '../account/syncState';
+import { useAccount } from '../account/useAccount';
 import { STEPS, glyphChecks, type StepId } from '../cv/checks';
 import { defaultDesign, followInterfaceLanguage, hasContent, newId, sectionOrder } from '../cv/defaults';
 import { safeDesign, tighterDesigns, wordFont } from '../cv/design';
@@ -19,6 +25,7 @@ import {
   saveCV,
   saveJobAd,
   saveLibrary,
+  setFlushHook,
   writeRawCV,
   type CvMeta,
   type JobAd,
@@ -39,7 +46,7 @@ import { ConfirmDialog, type ConfirmRequest } from './ConfirmDialog';
 import { ImportDialog } from './ImportDialog';
 import { DataMenu } from './DataMenu';
 import { ColorPopover, type ColorPick } from './ColorPopover';
-import { LibraryDialog, type LibraryItem } from './LibraryDialog';
+import { LibraryDialog, type LibraryAccount, type LibraryItem } from './LibraryDialog';
 import { Preview, type PickTargets } from './Preview';
 import { Toast, type ToastData } from './Toast';
 import { WelcomeDialog, type WelcomeAnswers } from './WelcomeDialog';
@@ -99,6 +106,29 @@ function stepFromHash(): StepId {
   return STEPS.find((s) => s === name) ?? 'contact';
 }
 
+type CloudStatus = 'device' | 'synced' | 'pending' | 'offline' | 'conflict' | 'expired' | 'failed';
+
+/** Where the open CV is saved, shown only to people who use an account. */
+function CloudIndicator({ status }: { status: CloudStatus }) {
+  const { t } = useI18n();
+  const Icon = status === 'conflict' || status === 'failed' ? TriangleAlert : status === 'offline' || status === 'expired' || status === 'device' ? CloudOff : status === 'pending' ? Loader2 : Cloud;
+  return (
+    <span
+      role="status"
+      data-testid="cloud-status"
+      data-status={status}
+      title={t.account.top[status]}
+      className={`inline-flex items-center gap-1.5 text-xs ${status === 'conflict' ? 'text-danger' : 'text-muted'}`}
+    >
+      <Icon className={`size-3.5 ${status === 'pending' ? 'motion-safe:animate-spin' : ''}`} aria-hidden />
+      <span className="max-xl:sr-only">{t.account.top[status]}</span>
+    </span>
+  );
+}
+
+// The account's dialogs come with the account code, only for people who use one.
+const AccountUi = lazy(() => import('../account/AccountUi'));
+
 /** The Word library is only downloaded when someone asks for a Word file. */
 const loadWord = () => import('../word/exportDocx');
 
@@ -130,6 +160,10 @@ interface LibraryApi {
   importing: boolean;
   /** The open CV registers a function that saves pending changes before switching. */
   registerFlush: (flush: () => void) => void;
+  /** The optional account: undefined when the site was built without one. */
+  account: LibraryAccount | undefined;
+  accountState: AccountState | null;
+  openConflict: (id: string) => void;
 }
 
 function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme: (t: ThemePref) => void; id: string; library: LibraryApi }) {
@@ -374,13 +408,15 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
     });
   };
 
+  // Only this device: a copy saved to the account stays there, and this CV is no longer linked to it.
   const clearData = () =>
     setConfirm({
       title: t.editor.confirmClearTitle,
-      body: t.editor.confirmClearBody,
+      body: readSync()?.cvs[id] ? t.editor.confirmClearAccount : t.editor.confirmClearBody,
       confirmLabel: t.editor.confirmClearOk,
       danger: true,
       onConfirm: () => {
+        forgetOnDevice(id);
         dispatch({ type: 'clear' });
         clearSavedCV(id);
         setJobAd(null);
@@ -445,6 +481,18 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
   const closePick = useCallback(() => setColorPick(null), []);
   const cvTitle = library.meta?.name || cv.contact.fullName.trim() || t.library.untitled;
 
+  // Recomputed after each save and each sync, not on every keystroke.
+  const accountState = library.accountState;
+  const metaName = library.meta?.name ?? '';
+  const cloud = useMemo((): CloudStatus | null => {
+    if (!accountState || accountState.phase === 'starting' || accountState.phase === 'signedOut') return null;
+    if (accountState.phase === 'expired') return 'expired';
+    const s = syncStatus(readSync(), id, metaName);
+    if (s !== 'pending') return s;
+    return accountState.offline ? 'offline' : accountState.failed ? 'failed' : 'pending';
+    // `status` changes when this browser saved the CV, which may change its sync status.
+  }, [accountState, id, metaName, status]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const stepProps = { cv, dispatch };
   const contactProps = { ...stepProps, setCvLanguage };
 
@@ -472,8 +520,12 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
             <span className="truncate font-medium text-ink">{cvTitle}</span>
             <ChevronDown className="size-3.5 shrink-0 text-muted" aria-hidden />
           </button>
-          <div>
-            <SaveIndicator status={status} />
+          <div className="flex items-center gap-3">
+            {/* On a phone, the account's status takes the place of "Saved", to keep room for the CV name. */}
+            <span className={cloud ? 'max-sm:hidden' : ''}>
+              <SaveIndicator status={status} />
+            </span>
+            {cloud ? <CloudIndicator status={cloud} /> : null}
           </div>
           <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
             <div className="hidden items-center gap-2 md:flex">
@@ -528,6 +580,20 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
           onChange={(e) => onFile(e.target.files?.[0])}
         />
       </header>
+
+      {cloud === 'conflict' && (
+        <div className="border-b border-line bg-warn-soft px-3 py-2 sm:px-5" data-testid="conflict-banner">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+            <span className="inline-flex items-center gap-2 text-ink">
+              <TriangleAlert className="size-4 shrink-0" aria-hidden />
+              {t.account.conflictBanner}
+            </span>
+            <button type="button" className="font-semibold text-ink underline underline-offset-2" onClick={() => library.openConflict(id)}>
+              {t.account.chooseVersion}
+            </button>
+          </div>
+        </div>
+      )}
 
       {leftovers.length > 0 && (
         <div className="border-b border-line bg-warn-soft px-3 py-2 sm:px-5" data-testid="example-banner">
@@ -747,6 +813,19 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
           setLibraryOpen(false);
           library.openImport();
         }}
+        account={
+          library.account && {
+            ...library.account,
+            onOpenAccount: () => {
+              setLibraryOpen(false);
+              library.account!.onOpenAccount();
+            },
+            onConflict: (cvId) => {
+              setLibraryOpen(false);
+              library.account!.onConflict(cvId);
+            },
+          }
+        }
       />
       {showWelcome ? <WelcomeDialog onDone={finishWelcome} onImport={library.openImport} /> : null}
     </div>
@@ -793,6 +872,8 @@ interface Deleted {
   meta: CvMeta;
   raw: string | null;
   jobAd: JobAd | null;
+  /** Its link to the account, restored with it. */
+  sync: SyncEntry | null;
   index: number;
   wasActive: boolean;
 }
@@ -814,6 +895,40 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
   }, []);
   const flush = useRef<() => void>(() => {});
   const noticeId = useRef(0);
+  const account = useAccount();
+  const [accountView, setAccountView] = useState<AccountView | null>(null);
+  const [opening, setOpening] = useState(false);
+  // Raised when a sync changed the open CV, so the editor reopens it with the new version.
+  const [reload, setReload] = useState(0);
+  const activeRef = useRef(library.active);
+  useEffect(() => {
+    activeRef.current = library.active;
+  });
+
+  // The account code saves the editor's pending change before it reads or replaces a CV.
+  useEffect(() => {
+    setFlushHook(() => flush.current());
+    return () => setFlushHook(() => {});
+  }, []);
+
+  useEffect(() => {
+    // Rendered at once: the editor holding the old version is gone before anything else can happen.
+    const onSynced = (e: Event) => {
+      const changed = (e as CustomEvent<{ changed?: string[] }>).detail?.changed ?? [];
+      const lib = loadLibrary();
+      flushSync(() => {
+        setLibrary({ ...lib, cvs: [...lib.cvs] });
+        if (changed.includes(activeRef.current)) setReload((n) => n + 1);
+      });
+    };
+    window.addEventListener(SYNCED, onSynced);
+    return () => window.removeEventListener(SYNCED, onSynced);
+  }, []);
+
+  const signInError = account.state?.signInError;
+  useEffect(() => {
+    if (signInError) setNotice({ message: (m) => m.account.signInFailed, tone: 'error', duration: 10000, id: ++noticeId.current });
+  }, [signInError]);
 
   // Always start from the stored index: saving a CV updates its date there.
   const update = (change: (lib: Library) => void) => {
@@ -832,6 +947,7 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     update((lib) => {
       if (d.raw) writeRawCV(d.meta.id, d.raw);
       if (d.jobAd) saveJobAd(d.meta.id, d.jobAd);
+      if (d.sync) relink(d.meta.id, d.sync);
       lib.cvs.splice(Math.min(d.index, lib.cvs.length), 0, d.meta);
       if (d.wasActive) lib.active = d.meta.id;
       // A CV created only because the last one was deleted is dropped again if still empty.
@@ -872,7 +988,9 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
         const index = lib.cvs.findIndex((c) => c.id === cvId);
         if (index === -1) return;
         const meta = lib.cvs[index]!;
-        const deleted: Deleted = { meta, raw: readRawCV(cvId), jobAd: loadJobAd(cvId), index, wasActive: lib.active === cvId };
+        // Deleted from this device only; a copy in the account stays there.
+        const sync = forgetOnDevice(cvId);
+        const deleted: Deleted = { meta, raw: readRawCV(cvId), jobAd: loadJobAd(cvId), sync, index, wasActive: lib.active === cvId };
         const title = titleOf(meta);
         removeSavedCV(cvId);
         lib.cvs.splice(index, 1);
@@ -894,7 +1012,47 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
     registerFlush: (fn) => {
       flush.current = fn;
     },
+    account: account.enabled ? libraryAccount() : undefined,
+    accountState: account.state,
+    openConflict: (cvId) => setAccountView({ kind: 'conflict', id: cvId }),
   };
+
+  function libraryAccount(): LibraryAccount {
+    const state = account.state;
+    const signedIn = state?.phase === 'signedIn';
+    return {
+      signedIn,
+      expired: state?.phase === 'expired' || (!state && Boolean(readSync())),
+      email: state?.email ?? '',
+      opening,
+      offline: Boolean(state?.offline),
+      status: (cvId) => {
+        const meta = readSync();
+        if (!meta) return null;
+        return syncStatus(meta, cvId, library.cvs.find((c) => c.id === cvId)?.name ?? '');
+      },
+      onSignIn: () =>
+        void (async () => {
+          setOpening(true);
+          const a = account.account ?? (await account.load());
+          try {
+            if (!a) throw new Error('unavailable');
+            await a.signIn(lang);
+          } catch {
+            setOpening(false);
+            notify({ message: (m) => m.account.loadFailed, tone: 'error', duration: 10000 });
+          }
+        })(),
+      onOpenAccount: () => setAccountView({ kind: 'account' }),
+      onLink: (cvId) => {
+        flush.current();
+        account.account?.link(cvId).catch(() => notify({ message: (m) => m.account.actionFailed, tone: 'error' }));
+        // Shows "not synced yet" until the sync is done.
+        setLibrary((lib) => ({ ...lib, cvs: [...lib.cvs] }));
+      },
+      onConflict: (cvId) => setAccountView({ kind: 'conflict', id: cvId }),
+    };
+  }
 
   const importCv = (cv: CV) => {
     setImporting(false);
@@ -906,9 +1064,24 @@ export default function Editor({ theme, setTheme }: { theme: ThemePref; setTheme
 
   return (
     <>
-      <CvEditor key={library.active} id={library.active} theme={theme} setTheme={setTheme} library={api} />
+      <CvEditor key={`${library.active}:${reload}`} id={library.active} theme={theme} setTheme={setTheme} library={api} />
       <ImportDialog open={importing} onClose={() => setImporting(false)} onCreate={importCv} />
       <Toast toast={notice} onClose={() => setNotice(null)} />
+      {account.account && account.state ? (
+        <Suspense fallback={null}>
+          <AccountUi
+            account={account.account}
+            state={account.state}
+            view={accountView}
+            setView={setAccountView}
+            notify={notify}
+            titleOf={(cvId) => {
+              const meta = loadLibrary().cvs.find((c) => c.id === cvId);
+              return meta ? titleOf(meta) : t.library.untitled;
+            }}
+          />
+        </Suspense>
+      ) : null}
     </>
   );
 }

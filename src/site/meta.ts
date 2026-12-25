@@ -2,7 +2,8 @@ import { AUTHORS, REPO_URL, SITE_URL } from '../config';
 import type { Lang } from '../cv/types';
 import { MESSAGES } from '../i18n';
 import { guideById } from './guides';
-import { LANGS, checkPath, homePath, type Route } from './routes';
+import { PRIVACY } from './privacy';
+import { LANGS, checkPath, homePath, privacyPath, type Route } from './routes';
 
 export interface PageMeta {
   lang: Lang;
@@ -110,6 +111,19 @@ export function pageMeta(route: Route): PageMeta {
         alternates: other ? [g, other].map((x) => ({ hreflang: x.lang, path: x.path })) : [],
         noindex: g.draft,
         ogImage: `/og-${g.lang}.png`,
+        jsonLd: null,
+      };
+    }
+    case 'privacy': {
+      const p = PRIVACY[route.lang];
+      return {
+        lang: route.lang,
+        title: p.title,
+        description: p.description,
+        path: route.path,
+        alternates: LANGS.map((l) => ({ hreflang: l, path: privacyPath(l) })),
+        noindex: false,
+        ogImage: `/og-${route.lang}.png`,
         jsonLd: null,
       };
     }

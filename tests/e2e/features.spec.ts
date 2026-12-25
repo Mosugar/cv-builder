@@ -303,7 +303,7 @@ test('several CVs: create with the welcome questions, rename, duplicate, delete 
   await expect(library.locator('li[data-cv]')).toHaveCount(2);
   await library.getByRole('button', { name: 'Rename: Second Person' }).click();
   await library.getByLabel('CV name').fill('Nursing jobs');
-  await library.getByRole('button', { name: 'Save' }).click();
+  await library.getByRole('button', { name: 'Save', exact: true }).click();
   await library.getByRole('button', { name: 'Duplicate: First Person' }).click();
   await expect(library.locator('li[data-cv]')).toHaveCount(3);
   await expect(library.getByText('First Person (copy)')).toBeVisible();
