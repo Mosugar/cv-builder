@@ -5,6 +5,9 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
 gsap.registerPlugin(ScrollTrigger);
+// By default GSAP slows its clock after a frame longer than 500 ms, so a busy page (such as one
+// starting the WebGL dot grid) delayed the headline by about half a second. Follow the real clock.
+gsap.ticker.lagSmoothing(0);
 
 export type FadeContentEffect = 'fade' | 'focus' | 'develop' | 'dissolve' | 'mist' | 'pixel';
 export type FadeContentStaggerFrom = 'start' | 'end' | 'center' | 'edges' | 'random';
