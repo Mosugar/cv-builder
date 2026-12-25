@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { client, envelope, local, newUser, sql } from './local';
+import { client, envelope, local, newUser, signInAgain, sql } from './local';
 
 // The database rules, checked with real requests to the local Supabase: two users who must never
 // see each other's CVs, and a visitor who is not signed in and must read nothing.
@@ -64,7 +64,7 @@ test('the version goes up on every change, so two devices cannot overwrite each 
   expect(stale.data).toEqual([]);
 });
 
-test('the database refuses data that is not a CV, a CV over 1 MB and a 51st CV', async () => {
+test('the database refuses data that is not a CV, a CV over 1 MB and a 21st CV', async () => {
   const a = await newUser();
   const notCv = await a.client.from('cvs').insert({ id: 'bad', name: '', data: { hello: 'world' } });
   expect(notCv.error?.code).toBe('23514');
@@ -73,20 +73,42 @@ test('the database refuses data that is not a CV, a CV over 1 MB and a 51st CV',
   const big = await a.client.from('cvs').insert({ id: 'big', name: '', data: envelope('Big', { summary: 'x'.repeat(1_000_001) }) });
   expect(big.error?.code).toBe('23514');
 
-  const rows = Array.from({ length: 50 }, (_, i) => ({ id: `cv${i}`, name: '', data: envelope(`CV ${i}`) }));
+  const rows = Array.from({ length: 20 }, (_, i) => ({ id: `cv${i}`, name: '', data: envelope(`CV ${i}`) }));
   await a.client.from('cvs').insert(rows).throwOnError();
-  const extra = await a.client.from('cvs').insert({ id: 'cv50', name: '', data: envelope('One too many') });
+  const extra = await a.client.from('cvs').insert({ id: 'cv20', name: '', data: envelope('One too many') });
   expect(extra.error?.message).toMatch(/Too many CVs/);
 });
 
 test('the internal functions cannot be called from the browser', async () => {
   const a = await newUser();
-  for (const fn of ['delete_inactive_accounts', 'cvs_limit', 'cvs_touch']) {
+  for (const fn of ['delete_inactive_accounts', 'cvs_limit', 'cvs_touch', 'forget_audit_entries']) {
     const asUser = await a.client.rpc(fn);
     expect(asUser.error).not.toBeNull();
     const asVisitor = await client().rpc(fn);
     expect(asVisitor.error).not.toBeNull();
   }
+});
+
+test('a session keeps the IP address and the browser, and signing out on a device deletes that session only', async () => {
+  const u = await newUser();
+  const other = await signInAgain(u.email);
+  const sessions = () => sql(`select count(*) from auth.sessions where user_id = '${u.id}'`);
+  expect(sessions()).toBe('2');
+  expect(sql(`select count(*) from auth.sessions where user_id = '${u.id}' and ip is not null and user_agent is not null`)).toBe('2');
+  // What the app does when someone signs out on this device.
+  await other.client.auth.signOut({ scope: 'local' });
+  expect(sessions()).toBe('1');
+});
+
+test('the audit log cleanup is for the server only, and only once an account is gone', async () => {
+  const a = await newUser();
+  const asUser = await a.client.rpc('forget_deleted_account', { uid: a.id });
+  expect(asUser.error?.code).toBe('42501');
+  const asVisitor = await client().rpc('forget_deleted_account', { uid: a.id });
+  expect(asVisitor.error?.code).toBe('42501');
+  // Even with the owner's rights, it refuses an account that still exists.
+  expect(() => sql(`select public.forget_deleted_account('${a.id}')`)).toThrow();
+  expect(Number(sql(`select count(*) from auth.audit_log_entries where payload::text like '%${a.id}%'`))).toBeGreaterThan(0);
 });
 
 test('"Delete my account" checks the session and deletes only that account and its CVs', async () => {
@@ -106,6 +128,9 @@ test('"Delete my account" checks the session and deletes only that account and i
   expect(sql(`select count(*) from auth.users where id = '${b.id}'`)).toBe('0');
   expect(sql(`select count(*) from public.cvs where user_id = '${b.id}'`)).toBe('0');
   expect(sql(`select count(*) from public.cvs where user_id = '${a.id}'`)).toBe('1');
+  // Nothing about the deleted account stays in the auth audit log; the other account's entries do.
+  expect(sql(`select count(*) from auth.audit_log_entries where payload::text like '%${b.id}%' or payload::text like '%${b.email}%'`)).toBe('0');
+  expect(Number(sql(`select count(*) from auth.audit_log_entries where payload::text like '%${a.id}%'`))).toBeGreaterThan(0);
 
   // The old session of the deleted account can no longer read anything.
   const after = await b.client.from('cvs').select('id');
@@ -128,5 +153,6 @@ test('accounts unused for 24 months are deleted with their CVs; others are kept'
   sql('select private.delete_inactive_accounts()');
   expect(sql(`select count(*) from auth.users where id = '${old.id}'`)).toBe('0');
   expect(sql(`select count(*) from public.cvs where user_id = '${old.id}'`)).toBe('0');
+  expect(sql(`select count(*) from auth.audit_log_entries where payload::text like '%${old.id}%'`)).toBe('0');
   expect(sql(`select count(*) from auth.users where id in ('${recent.id}', '${oldButWorking.id}')`)).toBe('2');
 });

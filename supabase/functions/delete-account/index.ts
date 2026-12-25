@@ -1,5 +1,5 @@
-// "Delete my account": deletes the signed-in user, and with them every CV saved to the account
-// (the cvs table follows the account with "on delete cascade"). The session is checked here, on
+// "Delete my account": deletes the signed-in user, every CV saved to the account (the cvs table
+// follows the account with "on delete cascade") and the account's entries in the auth audit log. The session is checked here, on
 // the server, with the auth server itself; the service key never leaves Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
@@ -28,5 +28,8 @@ Deno.serve(async (req) => {
 
   const removed = await admin.auth.admin.deleteUser(data.user.id);
   if (removed.error) return reply(500, { error: 'delete_failed' });
+  // The auth server's audit log keeps the email address and is not linked to the account.
+  const forgotten = await admin.rpc('forget_deleted_account', { uid: data.user.id });
+  if (forgotten.error) console.error('delete-account: audit log entries were not deleted', forgotten.error.code);
   return reply(200, { deleted: true });
 });

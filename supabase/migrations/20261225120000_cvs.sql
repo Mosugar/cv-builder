@@ -50,13 +50,13 @@ grant update (name, data) on table public.cvs to authenticated;
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
 
--- At most 50 CVs per account.
+-- At most 20 CVs per account.
 create function private.cvs_limit() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
   perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0));
-  if (select count(*) from public.cvs where user_id = new.user_id) >= 50 then
-    raise exception 'Too many CVs in this account (50 at most).' using errcode = 'check_violation';
+  if (select count(*) from public.cvs where user_id = new.user_id) >= 20 then
+    raise exception 'Too many CVs in this account (20 at most).' using errcode = 'check_violation';
   end if;
   return new;
 end;
@@ -82,14 +82,43 @@ revoke all on function private.cvs_touch() from public, anon, authenticated;
 create trigger cvs_limit before insert on public.cvs for each row execute function private.cvs_limit();
 create trigger cvs_touch before update on public.cvs for each row execute function private.cvs_touch();
 
+-- The auth server keeps an audit log of sign-ups, sign-ins, sign-outs and deletions, with the
+-- email address. It is not linked to the account, so it would outlive it: it is deleted with it.
+create function private.forget_audit_entries(uid uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from auth.audit_log_entries
+  where payload ->> 'actor_id' = uid::text or payload -> 'traits' ->> 'user_id' = uid::text;
+end;
+$$;
+
+revoke all on function private.forget_audit_entries(uuid) from public, anon, authenticated;
+
+-- Called by the delete-account function, with the service key only, once the account is gone
+-- (the auth server writes one last entry when it deletes an account).
+create function public.forget_deleted_account(uid uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from auth.users where id = uid) then
+    raise exception 'The account still exists.' using errcode = 'check_violation';
+  end if;
+  perform private.forget_audit_entries(uid);
+end;
+$$;
+
+revoke all on function public.forget_deleted_account(uuid) from public, anon, authenticated;
+grant execute on function public.forget_deleted_account(uuid) to service_role;
+
 -- Accounts unused for 24 months are deleted with their CVs (the CVs go with the account through
--- "on delete cascade"). Last use is the latest of: sign-in, session refresh (the app refreshes it
--- while open) and CV change. Scheduling it is a separate step, see supabase/README.md.
+-- "on delete cascade") and their audit log entries. Last use is the latest of: sign-in, session
+-- refresh (the app refreshes it while open) and CV change. Scheduling it is a separate step, see
+-- supabase/README.md.
 create function private.delete_inactive_accounts(older_than interval default interval '24 months')
 returns integer
 language plpgsql security definer set search_path = '' as $$
 declare
-  removed integer;
+  removed uuid[];
+  uid uuid;
 begin
   with last_use as (
     select u.id,
@@ -105,8 +134,11 @@ begin
     where l.id = u.id and l.at < now() - older_than
     returning u.id
   )
-  select count(*) into removed from gone;
-  return removed;
+  select coalesce(array_agg(id), '{}') into removed from gone;
+  foreach uid in array removed loop
+    perform private.forget_audit_entries(uid);
+  end loop;
+  return cardinality(removed);
 end;
 $$;
 

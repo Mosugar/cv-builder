@@ -2,8 +2,8 @@
 
 This folder holds what the optional account needs on the server:
 
-- `migrations/`: the `cvs` table, its row level security, the exact rights of signed-in users (visitors who are not signed in get none), the limits (50 CVs of about 1 MB per account) and the function that deletes accounts unused for 24 months;
-- `functions/delete-account/`: “Delete my account”. It checks the session with the auth server, then deletes the account; its CVs go with it;
+- `migrations/`: the `cvs` table, its row level security, the exact rights of signed-in users (visitors who are not signed in get none), the limits (20 CVs of about 1 MB per account) and the function that deletes accounts unused for 24 months;
+- `functions/delete-account/`: “Delete my account”. It checks the session with the auth server, then deletes the account; its CVs and sessions go with it, and its entries in the auth audit log (which keep the email address and are not linked to the account) are deleted too;
 - `config.jsonc`: the **local** stack used by the tests. It turns email sign-in on, because tests sign in with a password. **Never push it to the real project** (`supabase config push`): the real project uses Google only.
 
 The tests never touch the real project. They run against a local stack in Docker:
@@ -63,6 +63,8 @@ Project `hqjcfanhkzijpeinfooe` (Paris, eu-west-3). Run from the repository root.
    ```
 
    What cannot be done yet: the site sends no email, so nobody is warned before their account is deleted. Last use counts sign-ins, session refreshes (the app refreshes the session while it is open) and CV changes.
+
+   Once it is scheduled, put the sentence given in the main README back into the privacy page.
 
 7. Check in **Table Editor → cvs** that RLS is on, with four policies, all for `authenticated`.
 
