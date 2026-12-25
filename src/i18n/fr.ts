@@ -372,6 +372,15 @@ export const fr: Messages = {
   tips: {
     contact: 'Utilisez une adresse e-mail professionnelle. La ville suffit, inutile de donner votre adresse complète.',
     experience: 'Commencez chaque ligne par un verbe d’action : « Piloté », « Créé », « Réduit ».',
+    moreVerbs: 'Plus de verbes d’action',
+    verbGroups: [
+      { name: 'Diriger', verbs: 'Piloté, Encadré, Animé, Coordonné, Formé, Supervisé, Recruté' },
+      { name: 'Créer', verbs: 'Créé, Conçu, Développé, Lancé, Rédigé, Mis en place, Réalisé' },
+      { name: 'Améliorer', verbs: 'Réduit, Augmenté, Simplifié, Accéléré, Automatisé, Modernisé, Corrigé' },
+      { name: 'Accompagner les clients', verbs: 'Accueilli, Conseillé, Renseigné, Fidélisé, Dépanné, Servi, Orienté' },
+      { name: 'Organiser', verbs: 'Planifié, Préparé, Suivi, Classé, Géré, Réparti, Commandé' },
+      { name: 'Analyser', verbs: 'Mesuré, Étudié, Comparé, Testé, Contrôlé, Évalué, Audité' },
+    ],
     education: 'Si vous êtes jeune diplômé, ajoutez des cours ou projets pertinents dans la description.',
     skills: 'Écrivez les compétences comme dans l’offre, pour que les recherches par mot-clé les trouvent.',
     summary: 'Rédigez le profil en dernier : c’est plus facile une fois le reste en place.',

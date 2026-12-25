@@ -368,6 +368,15 @@ export const en = {
   tips: {
     contact: 'Use a professional email address. A city is enough, no need for your full address.',
     experience: 'Start each line with an action verb: “Led”, “Built”, “Reduced”.',
+    moreVerbs: 'More action verbs',
+    verbGroups: [
+      { name: 'Lead', verbs: 'Led, Managed, Coordinated, Trained, Supervised, Mentored, Delegated' },
+      { name: 'Create', verbs: 'Built, Designed, Launched, Developed, Wrote, Introduced, Produced' },
+      { name: 'Improve', verbs: 'Reduced, Increased, Simplified, Sped up, Automated, Updated, Fixed' },
+      { name: 'Help customers', verbs: 'Advised, Welcomed, Served, Supported, Resolved, Guided, Answered' },
+      { name: 'Organise', verbs: 'Planned, Scheduled, Prepared, Tracked, Sorted, Arranged, Ordered' },
+      { name: 'Analyse', verbs: 'Measured, Researched, Compared, Tested, Checked, Reviewed, Forecast' },
+    ],
     education: 'Recent graduates can add relevant courses or projects in the description.',
     skills: 'Write skills as they appear in the job listing, so keyword searches find them.',
     summary: 'Write the summary last: it is easier once everything else is in place.',
