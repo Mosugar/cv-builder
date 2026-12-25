@@ -1,4 +1,5 @@
 import { ArrowRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Logo } from '../components/ui/Controls';
 import type { Lang } from '../cv/types';
 import { I18nContext, MESSAGES } from '../i18n';
@@ -97,6 +98,19 @@ export function GuidePage({ guide }: { guide: Guide }) {
   );
 }
 
+/** Web addresses and email addresses in a text, as links. A full stop after them is not part of them. */
+function withLinks(text: string): ReactNode[] {
+  return text.split(/(https:\/\/[^\s]*[^\s.,;:]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const href = part.includes('@') && !part.startsWith('https://') ? `mailto:${part}` : part;
+    return (
+      <a key={i} href={href} className="font-medium text-accent-text underline underline-offset-2" {...(href.startsWith('https://') ? { rel: 'noopener noreferrer' } : {})}>
+        {part}
+      </a>
+    );
+  });
+}
+
 /** What is kept, where and for how long, with and without the optional account. */
 export function PrivacyPage({ lang }: { lang: Lang }) {
   const p = PRIVACY[lang];
@@ -118,12 +132,12 @@ export function PrivacyPage({ lang }: { lang: Lang }) {
             {s.blocks.map((b, i) =>
               'p' in b ? (
                 <p key={i} className="mt-4 leading-relaxed">
-                  {b.p}
+                  {withLinks(b.p)}
                 </p>
               ) : (
                 <ul key={i} className="mt-4 list-disc space-y-2 pl-6 leading-relaxed marker:text-accent-text">
                   {b.ul.map((item) => (
-                    <li key={item}>{item}</li>
+                    <li key={item}>{withLinks(item)}</li>
                   ))}
                 </ul>
               ),
