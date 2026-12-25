@@ -7,6 +7,9 @@ import { SplitText as GSAPSplitText } from 'gsap/SplitText';
 import { useGSAP } from '@gsap/react';
 
 gsap.registerPlugin(ScrollTrigger, GSAPSplitText, useGSAP);
+// By default GSAP slows its clock after a frame longer than 500 ms, so a busy page (such as one
+// starting the WebGL dot grid) delayed the headline by about half a second. Follow the real clock.
+gsap.ticker.lagSmoothing(0);
 
 export type SplitTextEffect = 'rise' | 'fade' | 'blur' | 'flip' | 'pop' | 'skew' | 'wave';
 
