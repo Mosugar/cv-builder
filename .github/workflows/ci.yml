@@ -26,11 +26,11 @@ jobs:
         run: npm run build
       - name: Unit tests
         run: npm test
-      - name: Install poppler (pdftotext) and Playwright browser
+      - name: Install poppler (pdftotext) and Playwright browsers
         run: |
           sudo apt-get update
           sudo apt-get install -y poppler-utils
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium firefox webkit
       - name: End-to-end and PDF tests
         run: npm run test:e2e
       - name: Upload test results

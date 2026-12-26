@@ -20,7 +20,7 @@ npm test           # unit tests (Vitest)
 npm run test:e2e   # end-to-end and PDF tests (Playwright)
 ```
 
-The end-to-end tests need Chromium (`npx playwright install chromium`) and poppler for `pdftotext` (`brew install poppler` on macOS, `sudo apt-get install poppler-utils` on Debian/Ubuntu).
+The end-to-end tests run in Chromium, Firefox and WebKit (`npx playwright install chromium firefox webkit`) and need poppler for `pdftotext` (`brew install poppler` on macOS, `sudo apt-get install poppler-utils` on Debian/Ubuntu).
 
 ## Propose a change
 
