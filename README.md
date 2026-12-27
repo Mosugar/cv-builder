@@ -7,77 +7,72 @@
 
 # CV Builder
 
-**Live: [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app)**
+**A free, open source CV builder that runs in your browser and gives you a clean, single-column PDF that people and applicant tracking software (ATS) can read.**
+
+**Live: [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app)**, in English and French.
 
 [![CI](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A free, open source CV builder that runs entirely in your browser. Write your CV step by step, watch the real PDF update as you type, and download a single-column PDF made of real, selectable text, or a Word file when a recruiter asks for one.
+No account, no payment, no watermark. There is no server: your CVs stay in your browser.
 
-No account, no payment, no watermark, no limits. There is no server: your data stays in your browser.
+![The editor on the Experience step, next to the live preview of the real PDF. The CV belongs to Jordan Ellis, a fictional person.](docs/screenshots/editor.png)
 
-![Landing page](docs/screenshots/landing.png)
+![The review step comparing the same fictional CV with a job ad: what the CV already mentions, and what the ad asks for that it does not.](docs/screenshots/job-match.png)
 
-| Editor | Dark mode, review step | Mobile preview |
-| --- | --- | --- |
-| ![Editor with the live PDF preview](docs/screenshots/editor.png) | ![Review step in dark mode](docs/screenshots/editor-dark.png) | ![Mobile preview at 390 px](docs/screenshots/mobile-preview.png) |
+<sub>Screenshots of the live site. Jordan Ellis and the companies in the CV are made up.</sub>
 
-## What it does
+## Features
 
-- **Guided steps**: contact (with links and an optional photo), experience (with projects), education (with courses), skills (with languages), summary, sections, design and review. You can jump to any step at any time.
-- **Several CVs**: create, rename, duplicate and delete CVs (a deletion can be undone) from “My CVs” in the top bar. A new CV starts with four optional questions (name, email, job title, CV language) that you can skip. Returning visitors see “Continue my CV”.
-- **Import my old CV**: drop or choose a PDF (read with pdf.js) or a Word file (.docx), from the welcome questions, “My CVs” or the home pages. You first see what software reads: the number of words, the text line by line, and only real problems (no text at all, as in a scan; two columns mixed together; broken letters such as joined “fi” characters). There is no score. Then the text is sorted into fields, in French or English: name, contact details, links, dates, sections, jobs, degrees, skills, languages and courses, including LinkedIn’s “Save to PDF” profile. A review shows your file’s text next to the proposed fields, marks the guesses with “Check”, and lists everything it could not place, so you can move it into any field. Words are never rewritten, invented or dropped. “Create my CV” always opens it as a new CV; your other CVs are never touched. Damaged, password-protected, too big (over 10 MB), old Word (.doc) and other files get a clear message. The import code is only downloaded when you choose a file.
-- **CV check pages**: [`/fr/tester-cv-ats`](https://cv-ats-gratuit.vercel.app/fr/tester-cv-ats) and [`/en/ats-cv-check`](https://cv-ats-gratuit.vercel.app/en/ats-cv-check) show what software reads in a CV, then can turn it into a new CV in the editor. They say plainly that they are not a real ATS and guarantee nothing.
-- **Live preview of the real PDF**: the pages you see are the actual PDF, rendered with pdf.js. Click the name, a section title or the line under it to change its colour.
-- **One clean template**: single column, standard headings, no icons or tables. Contact details are plain text under your name. Each line of a description becomes a bullet. Empty fields leave no trace, and your text is never re-cased.
-- **Links**: LinkedIn, GitHub, portfolio and links with your own label, added, reordered and deleted like any entry. The PDF shows a short address (`github.com/you`, without `https://`, `www.` or a trailing slash) that opens the full URL. Emails and phone numbers are clickable too. Only `http`, `https`, `mailto` and `tel` links are ever written into the PDF.
-- **Projects and your own sections**: an optional projects section (name, role, link, dates, technologies, description) and sections you name yourself, such as certifications or volunteering. The sections step reorders and hides sections; hidden sections keep their content.
-- **Design**: eight colours (including three blues) or your own for the name, the section titles and the lines, with “Apply to all titles” and “Back to black”. Body text always stays dark, and a colour below 4.5:1 contrast shows a warning. Eight self-hosted fonts with French accents (IBM Plex Sans, Inter, Source Sans 3, Lato, Open Sans, Merriweather, Source Serif 4, Lora), text size from 9.5 to 12 pt, name and title sizes, spacing and margins within safe limits. “Fit to one page” tightens spacing, sizes and margins until the CV fits (or says it cannot); “Reset design” goes back to the defaults. Neither touches your content, and both can be undone. Everything is also in the Design step, for keyboard and phone users.
-- **Optional photo**: off by default. Crop, zoom, round or square, shown top right of the header while the text stays in one column. The photo is resized and re-encoded in your browser, which removes its metadata (location, camera).
-- **Searchable lists**: one accessible combobox for languages and places. Type two letters or open the list, use the arrow keys, Enter and Escape; accents and case are ignored, and free text is always allowed. Language names come from your browser (`Intl.DisplayNames`), can be searched in French or English and are written in the CV language; a new language starts with no level. Cities, regions and countries come from GeoNames, bundled with the app and split by country so only what is needed is loaded; France and Morocco are suggested first.
-- **Direct PDF download**: real text with embedded fonts that cover French accents (é è ç œ É Ç…). Ligatures (fi, fl, ffi) are turned off in every font, so each letter is its own character for parsers. Multi-page, A4 by default or US Letter. Each entry reads title, employer or school, then dates, so parsers attach every date to the right entry. No automatic hyphenation; long URLs and words wrap without added hyphens. Entry titles are kept with their first line when a page breaks.
-- **English and French** interface, with a separate choice for the CV language on the first step (it controls headings, date formats and language levels, for example “Mar 2021 – Present” or “mars 2021 – Aujourd’hui”). A new CV starts in the interface language; a CV you have started, or a language you picked, is never changed.
-- **Autosave** to your browser with a visible “Saved” status, and a clear message if browser storage is full. The current step is kept in the address, so a reload brings you back to it. CVs saved by the previous version are moved over automatically, with nothing lost.
-- **Undo and redo** across many steps, with buttons or Ctrl/⌘+Z and Ctrl/⌘+Shift+Z (inside a text field, these keep their usual text-editing meaning).
-- **Try with an example**: fills in a fictional CV in your language. Every field you have not replaced yet is tracked: the review lists them with a link to each, a download asks first (it never blocks), and “Remove example content” clears only those fields, keeping everything you wrote. It can be undone, and the example never replaces your own data without asking first.
-- **Word file (.docx)**: next to “Download PDF”, a small menu offers the same CV as a Word file, for when a recruiter or a website asks for one. It is made in your browser, with the same content, order and hidden sections as the PDF: one column of editable text, real Word styles (Title for the name, Heading 1 for sections, Heading 2 for entries), real bullet lists and clickable links (`http`, `https`, `mailto` and `tel` only). It follows the design (colours, sizes, spacing, margins, A4 or Letter) and sets the document language for the spellcheck. The web fonts are not on the recruiter’s computer, so the text uses Arial, or Georgia for the serif fonts. An optional photo sits at the top right, round or square, with alt text. Word shows every script with the reader’s fonts, so only the warning about example content comes before the download. The Word code (about 70 KB compressed) is only downloaded when you ask for a Word file. PDF remains the better choice for most applications, and a Word file is not guaranteed to pass every ATS either.
-- **Compare with a job ad**: in the review step, paste the text of a job ad in French or English. You see two lists: what the CV already mentions, with each place (selecting one opens that field), and what the ad asks for that the CV does not mention. A missing item can be added to your skills with one click, with a note to add it only if it is true; it can be undone. Items that do not matter can be hidden. A third list, marked as less certain, shows words that are not in the list: tools recognised by their spelling or their place in a list (such as “PHPUnit” or “Fly.io”), even when they appear once, and other words the ad repeats. Names of companies, places and people are left out. The comparison uses plain rules and a word list of about 330 skills, tools, languages, diplomas and qualities, for office, tech, sales, shop, logistics, restaurant and care jobs, with synonyms, French and English pairs, accents and plurals (`src/match/terms.ts`). Whole words only: Java is not JavaScript, and “C”, “R”, “Go” and “Ruby” need code words around them. Negative sentences (“Java not required”, “pas besoin de permis”) are not counted as asked for and are listed apart; “not only” stays positive. Lines that look like the company description, pay and benefits, the application or legal text are left out and listed. There is no score and no percentage: it compares words, not meaning, and says nothing about how an ATS would rank a CV. The code and the list (about 23 KB compressed) are only downloaded when you open it.
-- **Your data, your control**: JSON export (everything, including design, links and photo), validated JSON import, and “Clear my data”.
-- **Review step** with simple, explained checks: missing contact details, missing dates, empty descriptions, CVs longer than two pages, characters the PDF cannot show, text in the other language than the CV, a name without capitals, the same level for every language, overlapping jobs and odd dates. They are warnings only: nothing is ever changed for you. There is deliberately no “ATS score”.
-- **Spellcheck** in the CV’s language: content fields carry the CV language, so the browser checks French text as French even with an English interface.
-- **Real pages**: the home pages (`/fr`, `/en`) and the guides are built as static HTML that reads without JavaScript, with their own title, description, canonical address and Open Graph image, and `hreflang` only between real translations. `/` lets you choose a language and marks the one your browser prefers. The editor lives at `/fr/editor` and `/en/editor` (not indexed); old `/#/editor` links still work, and saved CVs open as before.
-- **Guides with an example**: “CV pour une alternance”, “CV étudiant sans expérience”, “CV compatible ATS” and its English version, each with a fictional example CV that opens in the editor as a new CV. A guide can be marked as a draft (`src/site/guides/list.ts`): it then says so on the page, is not indexed, and is left out of the sitemap and the home page.
-- **Accessible**: real labels and buttons, visible focus, full keyboard use, works at 390 px wide with an Edit / Preview switch, respects `prefers-reduced-motion`. Light and dark interface; the CV itself is always on white.
+All of these are live on the site today.
+
+**Writing your CV**
+
+- **Eight guided steps**: contact, experience, education, skills, summary, sections, design and review. Jump to any step at any time.
+- **Live preview of the real PDF**, updated as you type. Click the name, a section title or a line to change its colour.
+- **Several CVs** in “My CVs”: create, rename, duplicate and delete them (a deletion can be undone).
+- **Links** (LinkedIn, GitHub, portfolio or your own label), **projects**, **sections you name yourself** (certifications, volunteering…), and an optional **photo**, off by default.
+- **Searchable lists** for languages and places (cities, regions and countries from GeoNames, bundled with the app).
+- **Try with an example**: fills in a fictional CV in your language, and tracks which fields you have not replaced yet.
+- **Undo and redo**, and **autosave** to your browser with a visible “Saved” status.
+- **English and French** interface, with a separate choice for the CV’s language (headings, dates, language levels).
+
+**Design and download**
+
+- **One clean template**: one column, standard headings, no icons or tables. Choose the colours, one of eight fonts that cover French accents, sizes, spacing and margins. “Fit to one page” tightens the layout until it fits, or says it cannot.
+- **PDF download** made of real, selectable text with embedded fonts. A4 or US Letter, on several pages if needed.
+- **Word file (.docx)** with the same content, for when a recruiter or a website asks for one.
+
+**Checking your CV**
+
+- **Review step** with simple warnings: missing contact details or dates, empty descriptions, a CV longer than two pages, characters the PDF cannot show, and more. Nothing is changed for you, and there is deliberately no “ATS score”.
+- **Compare with a job ad**: paste an ad, in French or English, and see what your CV already mentions and what the ad asks for that it does not. It compares words, not meaning, and gives no score.
+- **Import my old CV**: drop a PDF or a Word file. You first see what software reads in it, then its text is sorted into fields for you to check. Nothing is rewritten, invented or dropped, and it always opens as a new CV.
+- **CV check pages** ([`/en/ats-cv-check`](https://cv-ats-gratuit.vercel.app/en/ats-cv-check), [`/fr/tester-cv-ats`](https://cv-ats-gratuit.vercel.app/fr/tester-cv-ats)) that show what software reads in a CV. They say plainly that they are not a real ATS.
+
+**Around the editor**
+
+- **Guides**, each with a fictional example CV that opens in the editor: [CV compatible ATS](https://cv-ats-gratuit.vercel.app/fr/cv-ats) and its [English version](https://cv-ats-gratuit.vercel.app/en/ats-friendly-resume), [CV pour une alternance](https://cv-ats-gratuit.vercel.app/fr/cv-alternance) and [CV étudiant sans expérience](https://cv-ats-gratuit.vercel.app/fr/cv-etudiant-sans-experience).
+- **Your data, your control**: JSON export and import, and “Clear my data”.
+- **Accessible**: real labels, visible focus, full keyboard use, works on a phone with an Edit / Preview switch, light and dark interface, respects reduced motion.
 
 ## What “ATS-friendly” means here
 
-Applicant tracking systems (ATS) extract the text from your PDF and try to sort it into fields. This builder aims to make that extraction easy:
+Applicant tracking systems extract the text from a PDF and try to sort it into fields. This builder makes that easy: real text rather than an image, one reading order (no sidebar, tables or text boxes), standard section headings, dates written in full under each entry, nothing hidden in images or icons, and no ligatures (“office” is six characters, not four glyphs).
 
-- the PDF contains **real text**, not an image;
-- the text has **one reading order** (single column, no sidebar, no tables, no text boxes);
-- **standard section headings** (Summary, Experience, Education, Skills, Languages…);
-- **dates written in full** on their own line under each entry;
-- **no information hidden in images, icons or colours** (a photo is optional and never carries text), and no placeholder text such as “MM/YYYY”;
-- **no ligatures**: “office” is six characters, not four glyphs.
+The tests check it: they download PDFs, read them back with `pdftotext`, pdf.js and MuPDF, and verify that every piece of content is there, in the right order, with accents intact.
 
-This is checked automatically: the end-to-end tests fill in a one-page and a three-page CV, download the PDFs, run `pdftotext`, and verify that every piece of content is present, that sections come out in the right order, that accents are intact and that no placeholder text appears. A unit test renders the CV with each of the eight fonts, with and without a photo, and reads it back with two independent parsers, pdf.js and MuPDF: same text in the same order, accents intact, the right link targets, one character per glyph, and the photo’s column kept clear of text. Another imports those PDFs back, in every font and both languages, and checks that every field comes back exactly, with nothing left unplaced.
-
-**Limits.** The PDF fonts cover Latin (with every French accent, €, œ, typographic quotes and dashes), Greek and Cyrillic letters. Other scripts, such as Arabic, Hebrew, Chinese or Japanese, and emoji cannot be shown and would be left out of the PDF. The editor tells you: a note under the field names the characters, the review lists each field with a link to it, and the download asks for confirmation first (it never blocks). The list of characters each font can draw is generated by [`scripts/font-coverage.mjs`](scripts/font-coverage.mjs), and a test checks it against the text of real PDFs.
-
-`pdftotext` is a reasonable proxy for “what a parser can read”, but it is not a real ATS. Products differ, some are old, and none of them were tested directly. Nobody can honestly guarantee that a CV will pass every ATS, and this project doesn’t. What you write still matters most.
+**Limits.** The PDF fonts cover Latin (with every French accent), Greek and Cyrillic. Other scripts, such as Arabic, Hebrew, Chinese or Japanese, and emoji cannot be shown in the PDF; the editor says so before you download. `pdftotext` is a reasonable stand-in for a parser, but it is not a real ATS, and no ATS was tested directly. Nobody can honestly guarantee that a CV will pass every ATS, and this project doesn’t.
 
 ## Privacy
 
-- There is no backend, no analytics, no cookies and no tracking.
-- Your CVs are stored only in your browser’s `localStorage`: the list under `cv-builder:index` and each CV under `cv-builder:cv:<id>`. Interface preferences (language, theme) are stored under `cv-builder:prefs`. A job ad pasted in “Compare with a job ad” is stored with its CV under `cv-builder:job:<id>`, apart from the CV itself: it is never in the PDF, the Word file or the JSON export, and it is deleted with the CV, with “Delete the ad” or with “Clear my data”.
-- Fonts, icons, language names and place names are bundled with the app or come from your browser. The page makes **no request to any other domain**, including while you search places or switch fonts; an end-to-end test enforces this.
-- The PDF and the Word file are generated on your device.
-- **Importing an old CV** happens on your device too: the PDF or Word file is read in your browser and is never uploaded. No outside service is involved: the text is sorted by plain rules in the app’s own code. An end-to-end test checks that no request leaves the site during an import.
-- The site moved from `cv-builder-six-nu.vercel.app` to `cv-ats-gratuit.vercel.app`. Browser storage belongs to one address, so visitors with CVs saved at the old one are shown how to export them there and import them here; everyone else is sent to the new address.
-- “Clear my data” erases everything from this browser. If you use a shared computer, clear your data when you are done.
+- No backend, no analytics, no cookies, no tracking.
+- Your CVs are stored only in your browser’s `localStorage`. The PDF and the Word file are made on your device, and an imported CV is read in your browser, never uploaded.
+- Fonts, icons and place names are bundled with the app. The page makes no request to any other domain; an end-to-end test enforces this.
+- The site moved from `cv-builder-six-nu.vercel.app`. Browser storage belongs to one address, so visitors with CVs saved at the old one are shown how to export them there and import them here.
 
 ## Run it locally
 
-Requirements: Node.js 22.12+ (or 20.19+).
+Requirements: Node.js 22.12 or later (or 20.19+).
 
 ```bash
 git clone https://github.com/Mosugar/cv-builder.git
@@ -96,17 +91,22 @@ npm test           # unit tests (Vitest)
 npm run test:e2e   # end-to-end and PDF tests (Playwright)
 ```
 
-The end-to-end tests need Chromium for Playwright (`npx playwright install chromium`) and `pdftotext`, `pdfinfo`, `pdffonts` and `pdfimages` from poppler (`brew install poppler` on macOS, `sudo apt-get install poppler-utils` on Debian/Ubuntu). The extracted PDF text is saved in `test-results/pdf-text/`.
+The end-to-end tests need Chromium for Playwright (`npx playwright install chromium`) and the poppler tools (`brew install poppler` on macOS, `sudo apt-get install poppler-utils` on Debian/Ubuntu).
 
-The repository URL used for the footer and the “Star on GitHub” link, and the site address used for canonical links, live in [`src/config.ts`](src/config.ts).
+<details>
+<summary>How the build and the data scripts work</summary>
 
-`npm run build` runs `vite build`, then builds `src/ssr.tsx` for Node and runs [`scripts/prerender.mjs`](scripts/prerender.mjs), which writes each page as HTML (`dist/fr.html` is served at `/fr`), plus `sitemap.xml`, `robots.txt` and `404.html`. The social preview images in `public/` are drawn by [`scripts/og-images.mjs`](scripts/og-images.mjs). The site is deployed on Vercel (`vercel.json`: clean URLs, no trailing slash); the public address is set in [`src/config.ts`](src/config.ts).
+`npm run build` runs `vite build`, then builds `src/ssr.tsx` for Node and runs [`scripts/prerender.mjs`](scripts/prerender.mjs), which writes each page as HTML (`dist/fr.html` is served at `/fr`), plus `sitemap.xml`, `robots.txt` and `404.html`. The site is deployed on Vercel (`vercel.json`: clean URLs, no trailing slash). The public address and the repository URL live in [`src/config.ts`](src/config.ts).
 
-The place data in `src/data/geo/` is generated by [`scripts/geonames.mjs`](scripts/geonames.mjs) from the GeoNames dumps (`cities5000`, `admin1CodesASCII` and the French alternate names); the script explains how to download them. The font widths used to pack lines are generated by [`scripts/font-metrics.mjs`](scripts/font-metrics.mjs), and the characters each font can draw by [`scripts/font-coverage.mjs`](scripts/font-coverage.mjs).
+- [`scripts/og-images.mjs`](scripts/og-images.mjs) draws the social preview images in `public/`.
+- [`scripts/geonames.mjs`](scripts/geonames.mjs) generates the place data in `src/data/geo/` from the GeoNames dumps; the script explains how to download them.
+- [`scripts/font-metrics.mjs`](scripts/font-metrics.mjs) generates the font widths used to pack lines, and [`scripts/font-coverage.mjs`](scripts/font-coverage.mjs) the characters each font can draw.
+
+</details>
 
 ## Tech
 
-Vite, React, TypeScript (strict), Tailwind CSS, [@react-pdf/renderer](https://react-pdf.org) for PDF generation, [docx](https://docx.js.org) for the Word file, [pdf.js](https://mozilla.github.io/pdf.js/) for the preview and to read imported PDFs, Zod for import validation, Vitest and Playwright for tests, [MuPDF](https://mupdf.com) as a second PDF parser in the tests. CI runs lint, build, unit and end-to-end tests on every push and pull request.
+Vite, React, TypeScript (strict), Tailwind CSS, [@react-pdf/renderer](https://react-pdf.org) for the PDF, [docx](https://docx.js.org) for the Word file, [pdf.js](https://mozilla.github.io/pdf.js/) for the preview and for reading imported PDFs, Zod for import validation, Vitest and Playwright for tests, and [MuPDF](https://mupdf.com) as a second PDF parser in the tests. CI runs lint, build, unit and end-to-end tests on every push and pull request.
 
 ```
 src/
@@ -128,16 +128,17 @@ tests/
   fixtures/     fictional CV files for the import, and CVs saved by the live version
 ```
 
-## Authors
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-- **Ali Yara** ([@aliyara290](https://github.com/aliyara290)), author of the first version
+## Credits
+
+CV Builder is made by:
+
+- **Ali Yara** ([@aliyara290](https://github.com/aliyara290)), who wrote the first version the project started from
 - **Mohamed Sekkar** ([@Mosugar](https://github.com/Mosugar))
 
-## Contributors
+Thanks to the contributors:
 
-Thanks to everyone who helped:
-
-- **Ali Yara** ([@aliyara290](https://github.com/aliyara290)): the first version
 - **mahabub407** ([@mahabub407](https://github.com/mahabub407)): checks for courses and custom sections written in the other language (#13)
 - **Mouradd74** ([@Mouradd74](https://github.com/Mouradd74)): letters such as Ł, ø and ß kept in file names (#20)
 - **ysfce** ([@ysfce](https://github.com/ysfce)): action verb suggestions in French and English (#22)
@@ -146,27 +147,26 @@ Thanks to everyone who helped:
 
 [MIT](LICENSE) © Ali Yara and Mohamed Sekkar.
 
-Some parts come from other projects and keep their own licences: the components in [`src/components/react-bits/`](src/components/react-bits/) (React Bits, MIT + Commons Clause, **not** covered by this project's MIT licence), the fonts (SIL Open Font License) and the place names (GeoNames, CC BY 4.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Some parts come from other projects and keep their own licences: the components in [`src/components/react-bits/`](src/components/react-bits/) (React Bits, MIT + Commons Clause, **not** covered by this project’s MIT licence), the fonts (SIL Open Font License) and the place names (GeoNames, CC BY 4.0). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ---
 
 ## En français
 
-**CV Builder** est un outil gratuit et open source pour créer un CV directement dans votre navigateur. Des étapes courtes (contact, expérience, formation, compétences, profil, sections, mise en page, relecture), un aperçu du vrai PDF mis à jour pendant la saisie, et un téléchargement en PDF sur une seule colonne, en vrai texte sélectionnable, ou en Word si un recruteur le demande. Plusieurs CV, liens cliquables, projets, sections personnalisées, couleurs, huit polices et photo facultative.
+**CV Builder est un créateur de CV gratuit et open source qui fonctionne dans votre navigateur et produit un PDF clair, sur une seule colonne, lisible par les recruteurs comme par les logiciels de recrutement (ATS).**
 
-- **Gratuit** : sans compte, sans paiement, sans filigrane et sans limite.
-- **Privé** : il n’y a pas de serveur. Le CV est enregistré uniquement dans votre navigateur (`localStorage`), et la page n’envoie aucune requête vers un autre site. Un CV importé est lu dans votre navigateur, sans aucun envoi. Export JSON, import JSON et bouton « Effacer mes données ».
-- **Lisible par les ATS** : une seule colonne, des titres standard, des dates écrites en entier, pas d’icône ni de tableau, pas de ligatures. Les polices intégrées couvrent tous les accents français (é è ç œ É Ç…). Nos tests relisent les PDF générés avec `pdftotext`, pdf.js et MuPDF pour le vérifier.
-- **Listes avec recherche** : langues et lieux (villes, régions, pays) avec suggestions, sans accents ni majuscules à respecter ; la France et le Maroc sont proposés en premier. Noms de lieux : [GeoNames](https://www.geonames.org) (CC BY 4.0).
-- **Fichier Word (.docx)** : à côté de « Télécharger le PDF », un petit menu propose le même CV en fichier Word, pour un recruteur ou un site qui le demande. Il est créé dans votre navigateur, avec le même contenu, le même ordre et les mêmes sections masquées que le PDF : une seule colonne de texte modifiable, de vrais styles Word, de vraies listes à puces et des liens cliquables. Il suit la mise en page (couleurs, tailles, marges, A4 ou Letter). Les polices du site ne sont pas installées chez le recruteur : le texte est en Arial, ou en Georgia pour les polices à empattements. Le PDF reste le meilleur choix pour la plupart des candidatures, et un fichier Word ne garantit pas non plus de passer tous les ATS.
-- **Importer mon ancien CV** : déposez un PDF ou un fichier Word (.docx). Vous voyez d’abord ce que lisent les logiciels (nombre de mots, texte ligne par ligne, vrais problèmes seulement, sans score), puis le texte est trié en champs, y compris pour un profil LinkedIn enregistré en PDF. Une relecture montre le texte d’origine à côté des champs proposés, marque les suppositions « À vérifier » et liste le texte non placé, à déplacer où vous voulez. Rien n’est réécrit, inventé ni perdu, et le CV importé s’ouvre toujours comme un nouveau CV. Le fichier est lu dans votre navigateur et n’est jamais envoyé.
-- **Tester son CV** : la page [`/fr/tester-cv-ats`](https://cv-ats-gratuit.vercel.app/fr/tester-cv-ats) montre ce que lisent les logiciels dans un CV. Ce n’est pas un vrai ATS et elle ne garantit rien.
-- **Comparer avec une offre** : à l’étape de relecture, collez le texte d’une offre d’emploi, en français ou en anglais. Vous voyez ce que votre CV mentionne déjà, avec l’endroit (un clic ouvre le champ), et ce que l’offre demande sans que votre CV le mentionne. Un élément absent peut être ajouté à vos compétences, seulement si c’est vrai, et l’ajout peut être annulé ; un élément sans intérêt peut être masqué. La présentation de l’entreprise, les avantages et les mentions légales sont laissés de côté autant que possible. Pas de score ni de pourcentage : la comparaison porte sur les mots, pas sur leur sens. L’offre reste dans votre navigateur, avec ce CV, et n’apparaît jamais dans le PDF ni dans le fichier Word.
-- **Bilingue** : interface en français ou en anglais, avec un choix séparé pour la langue du CV (titres et dates).
-- **Guides** : CV pour une alternance, CV étudiant sans expérience et CV compatible ATS, chacun avec un exemple fictif à ouvrir dans l’éditeur.
+En ligne : [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app), en français et en anglais.
 
-**Limites** : les polices du PDF couvrent l’alphabet latin (avec tous les accents français, €, œ, les guillemets et les tirets), le grec et le cyrillique. Les autres écritures, comme l’arabe, l’hébreu, le chinois ou le japonais, et les emoji ne peuvent pas être affichées et manqueraient dans le PDF. L’éditeur le signale : un message sous le champ indique les caractères concernés, la relecture liste chaque champ avec un lien vers lui, et le téléchargement demande une confirmation (sans jamais le bloquer). Enfin, aucun outil ne peut garantir qu’un CV passera tous les ATS. Ce projet ne le promet pas et n’affiche pas de « score ATS ».
+- **Gratuit** : sans compte, sans paiement, sans filigrane.
+- **Privé** : il n’y a pas de serveur. Vos CV restent dans votre navigateur, et la page n’envoie aucune requête vers un autre site. Un CV importé est lu dans votre navigateur, sans aucun envoi.
+- **Huit étapes guidées**, un aperçu du vrai PDF pendant la saisie, plusieurs CV, liens, projets, sections personnalisées, photo facultative, couleurs et huit polices avec tous les accents français.
+- **Téléchargement** en PDF en vrai texte sélectionnable, ou en fichier Word si un recruteur le demande.
+- **Relecture** avec des avertissements simples, sans « score ATS », et **comparaison avec une offre d’emploi** : ce que votre CV mentionne déjà et ce que l’offre demande sans que votre CV le mentionne.
+- **Importer mon ancien CV** (PDF ou Word) et **tester son CV** sur [`/fr/tester-cv-ats`](https://cv-ats-gratuit.vercel.app/fr/tester-cv-ats), qui précise que ce n’est pas un vrai ATS.
+- **Guides** avec un exemple fictif à ouvrir dans l’éditeur : CV pour une alternance, CV étudiant sans expérience et CV compatible ATS.
 
-En ligne : [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app). Pour lancer le projet : `npm install` puis `npm run dev`.
+**Limites** : les polices du PDF couvrent l’alphabet latin (avec tous les accents français), le grec et le cyrillique ; les autres écritures et les emoji n’apparaissent pas dans le PDF, et l’éditeur le signale avant le téléchargement. Aucun outil ne peut garantir qu’un CV passera tous les ATS, et ce projet ne le promet pas.
 
-Auteurs : Ali Yara ([@aliyara290](https://github.com/aliyara290)) et Mohamed Sekkar ([@Mosugar](https://github.com/Mosugar)). Merci aux contributeurs : Ali Yara, mahabub407, Mouradd74 et ysfce. Licence MIT, sauf le dossier `src/components/react-bits/` (licence MIT + Commons Clause de React Bits) ; voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) pour les composants, les polices et les noms de lieux.
+Pour lancer le projet : `npm install` puis `npm run dev` (Node.js 22.12 ou plus récent).
+
+Auteurs : Ali Yara ([@aliyara290](https://github.com/aliyara290)), qui a écrit la première version, et Mohamed Sekkar ([@Mosugar](https://github.com/Mosugar)). Merci aux contributeurs : mahabub407, Mouradd74 et ysfce. Licence MIT, sauf le dossier `src/components/react-bits/` (licence MIT + Commons Clause de React Bits) ; voir [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
