@@ -597,6 +597,9 @@ export const en = {
     title: 'Free ATS-friendly CV builder, no sign-up',
     description:
       'Free, open source CV builder. Write your CV step by step and download a single-column PDF made of real text. No account, everything stays in your browser.',
+    /** Describes public/og-en.png, the social preview image (drawn by scripts/og-images.mjs). */
+    ogImageAlt:
+      'CV Builder: “A clear CV that people and software can read.” Free, no account, no watermark, ATS-friendly. Beside it, a sample single-column CV.',
     editorTitle: 'Editor – CV Builder',
     editorDescription: 'Write your CV step by step and download it as a PDF. Your data stays in your browser.',
     noscript: 'The editor needs JavaScript. Turn it on to write your CV; everything still stays in your browser.',

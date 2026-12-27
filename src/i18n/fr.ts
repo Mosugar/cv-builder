@@ -601,6 +601,8 @@ export const fr: Messages = {
     title: 'Créer un CV gratuit compatible ATS, sans inscription',
     description:
       'Créateur de CV gratuit et open source. Rédigez votre CV étape par étape et téléchargez un PDF sur une colonne, en vrai texte. Sans compte, tout reste dans votre navigateur.',
+    ogImageAlt:
+      'CV Builder : « Un CV clair, lisible par les recruteurs comme par les logiciels. » Gratuit, sans compte, sans filigrane, compatible ATS. À côté, un exemple de CV sur une colonne.',
     editorTitle: 'Éditeur – CV Builder',
     editorDescription: 'Rédigez votre CV étape par étape et téléchargez-le en PDF. Vos données restent dans votre navigateur.',
     noscript: 'L’éditeur a besoin de JavaScript. Activez-le pour rédiger votre CV ; tout reste quand même dans votre navigateur.',

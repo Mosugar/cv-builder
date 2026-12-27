@@ -39,7 +39,8 @@ function webApplication(lang: Lang) {
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
     author: AUTHORS.map((a) => ({ '@type': 'Person', name: a.name, url: a.url })),
     license: 'https://opensource.org/licenses/MIT',
-    codeRepository: REPO_URL,
+    // codeRepository belongs to SoftwareSourceCode, not to apps: the repository is linked as the same thing instead.
+    sameAs: REPO_URL,
   };
 }
 
@@ -132,6 +133,9 @@ const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').r
 /** The <head> tags of a page, as HTML. */
 export function headTags(m: PageMeta): string {
   const url = (path: string) => SITE_URL + path;
+  // Every page uses the preview image in its own language.
+  const imageAlt = escape(MESSAGES[m.lang].site.ogImageAlt);
+  const otherLocales = m.alternates.flatMap((a) => (a.hreflang !== m.lang && a.hreflang in OG_LOCALE ? [OG_LOCALE[a.hreflang as Lang]] : []));
   const tags = [
     `<title>${escape(m.title)}</title>`,
     `<meta name="description" content="${escape(m.description)}" />`,
@@ -148,8 +152,12 @@ export function headTags(m: PageMeta): string {
     `<meta property="og:image" content="${url(m.ogImage)}" />`,
     '<meta property="og:image:width" content="1200" />',
     '<meta property="og:image:height" content="630" />',
+    `<meta property="og:image:alt" content="${imageAlt}" />`,
     `<meta property="og:locale" content="${OG_LOCALE[m.lang]}" />`,
+    ...otherLocales.map((l) => `<meta property="og:locale:alternate" content="${l}" />`),
     '<meta name="twitter:card" content="summary_large_image" />',
+    `<meta name="twitter:image" content="${url(m.ogImage)}" />`,
+    `<meta name="twitter:image:alt" content="${imageAlt}" />`,
     m.jsonLd ? `<script type="application/ld+json">${JSON.stringify(m.jsonLd).replace(/</g, '\\u003c')}</script>` : '',
   ];
   return tags.filter(Boolean).join('\n    ');
