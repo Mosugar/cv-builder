@@ -95,6 +95,7 @@ export const fr: Messages = {
     saveFailed: 'Non enregistré : stockage du navigateur plein ou bloqué',
     saveFailedHint: 'Exportez vos données (JSON) pour en garder une copie, ou retirez la photo pour libérer de la place.',
     previewClickHint: 'Astuce : cliquez sur le nom, un titre de section ou une ligne pour changer sa couleur.',
+    previewClickHintDesign: 'Toutes les couleurs sont à l’étape Mise en page',
     menu: 'Données et réglages',
     exportJson: 'Exporter mes données (JSON)',
     importJson: 'Importer des données (JSON)',

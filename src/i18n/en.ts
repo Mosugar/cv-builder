@@ -93,6 +93,7 @@ export const en = {
     saveFailed: 'Not saved: browser storage is full or blocked',
     saveFailedHint: 'Export your data (JSON) to keep a copy, or remove the photo to free space.',
     previewClickHint: 'Tip: click the name, a section title or a line to change its colour.',
+    previewClickHintDesign: 'All colours are in the Design step',
     menu: 'Data and settings',
     exportJson: 'Export my data (JSON)',
     importJson: 'Import data (JSON)',

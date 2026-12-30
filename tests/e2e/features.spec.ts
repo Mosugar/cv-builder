@@ -157,6 +157,49 @@ test('projects, custom sections, order and hidden sections in the PDF', async ({
 });
 
 test.describe('design', () => {
+  test('the colour controls are reached from the preview with the keyboard only', async ({ page }) => {
+    await openEmptyEditor(page);
+    const preview = page.getByRole('complementary', { name: 'Preview' });
+    const toDesign = preview.getByRole('button', { name: 'All colours are in the Design step' });
+    const heading = page.getByRole('heading', { name: 'Design', level: 2 });
+
+    await page.getByTestId('paper').focus();
+    await page.keyboard.press('Tab');
+    await expect(toDesign).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(heading).toBeFocused();
+
+    // On to the first colour, the one of the name.
+    const black = page.getByTestId('colors-name').getByRole('radio', { name: 'Black' });
+    for (let i = 0; i < 10 && !(await black.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+    await expect(black).toBeFocused();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByTestId('colors-name').getByRole('radio', { name: 'Navy blue' })).toBeChecked();
+    expect((await savedCV(page)).design.colors.name).toBe('#1f3a5f');
+
+    // With the Design step open already, the focus moves to it again.
+    await toDesign.focus();
+    await page.keyboard.press('Enter');
+    await expect(heading).toBeFocused();
+
+    await page.getByRole('button', { name: 'FR' }).first().click();
+    await expect(page.getByRole('button', { name: 'Toutes les couleurs sont à l’étape Mise en page' })).toBeVisible();
+  });
+
+  test('on a phone, the link of the colour choice goes back to the Design step when it is open already', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 800 });
+    await openEmptyEditor(page);
+    await page.getByLabel('Full name').fill('Colour Person');
+    await page.goto('./en/editor#design');
+    const heading = page.getByRole('heading', { name: 'Design', level: 2 });
+    await expect(heading).toBeVisible();
+    await page.getByRole('button', { name: 'Preview', exact: true }).click();
+    await expect(heading).toBeHidden();
+    await page.locator('[data-pick="name"]').click({ timeout: 15000 });
+    await page.getByTestId('color-popover').getByRole('button', { name: 'Design →' }).click();
+    await expect(heading).toBeFocused();
+  });
+
   test('clicking the name or a title in the preview opens its colour; the same controls work in the Design step', async ({ page }) => {
     await openEmptyEditor(page);
     await page.getByLabel('Full name').fill('Colour Person');
