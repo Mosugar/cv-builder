@@ -96,6 +96,7 @@ export const fr: Messages = {
     saveFailed: 'Non enregistré : stockage du navigateur plein ou bloqué',
     saveFailedHint: 'Exportez vos données (JSON) pour en garder une copie, ou retirez la photo pour libérer de la place.',
     previewClickHint: 'Astuce : cliquez sur le nom, un titre de section ou une ligne pour changer sa couleur.',
+    previewClickHintDesign: 'Toutes les couleurs sont à l’étape Mise en page',
     menu: 'Données et réglages',
     exportJson: 'Exporter mes données (JSON)',
     importJson: 'Importer des données (JSON)',
@@ -688,6 +689,8 @@ export const fr: Messages = {
     title: 'Créer un CV gratuit compatible ATS, sans inscription',
     description:
       'Créateur de CV gratuit et open source. Rédigez votre CV étape par étape et téléchargez un PDF sur une colonne, en vrai texte. Sans compte obligatoire : votre CV reste dans votre navigateur.',
+    ogImageAlt:
+      'CV Builder : « Un CV clair, lisible par les recruteurs comme par les logiciels. » Gratuit, sans compte, sans filigrane, compatible ATS. À côté, un exemple de CV sur une colonne.',
     editorTitle: 'Éditeur – CV Builder',
     editorDescription: 'Rédigez votre CV étape par étape et téléchargez-le en PDF. Sans compte, vos données restent dans votre navigateur.',
     noscript: 'L’éditeur a besoin de JavaScript. Activez-le pour rédiger votre CV ; sans compte, tout reste dans votre navigateur.',

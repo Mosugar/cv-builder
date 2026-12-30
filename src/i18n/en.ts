@@ -94,6 +94,7 @@ export const en = {
     saveFailed: 'Not saved: browser storage is full or blocked',
     saveFailedHint: 'Export your data (JSON) to keep a copy, or remove the photo to free space.',
     previewClickHint: 'Tip: click the name, a section title or a line to change its colour.',
+    previewClickHintDesign: 'All colours are in the Design step',
     menu: 'Data and settings',
     exportJson: 'Export my data (JSON)',
     importJson: 'Import data (JSON)',
@@ -684,6 +685,9 @@ export const en = {
     title: 'Free ATS-friendly CV builder, no sign-up',
     description:
       'Free, open source CV builder. Write your CV step by step and download a single-column PDF made of real text. No account needed: your CV stays in your browser.',
+    /** Describes public/og-en.png, the social preview image (drawn by scripts/og-images.mjs). */
+    ogImageAlt:
+      'CV Builder: “A clear CV that people and software can read.” Free, no account, no watermark, ATS-friendly. Beside it, a sample single-column CV.',
     editorTitle: 'Editor – CV Builder',
     editorDescription: 'Write your CV step by step and download it as a PDF. Without an account, your data stays in your browser.',
     noscript: 'The editor needs JavaScript. Turn it on to write your CV; without an account, everything stays in your browser.',

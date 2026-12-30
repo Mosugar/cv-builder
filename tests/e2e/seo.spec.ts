@@ -32,6 +32,9 @@ interface Head {
   robots: string | null;
   alternates: Array<{ hreflang: string; href: string }>;
   ogImage: string | null;
+  ogImageAlt: string | null;
+  twitterImage: string | null;
+  ogLocaleAlternates: string[];
   jsonLd: unknown[];
   links: string[];
   resources: string[];
@@ -55,6 +58,9 @@ async function read(browser: Browser, path: string): Promise<Head & { page: Page
       robots: attr('meta[name=robots]', 'content'),
       alternates: [...document.querySelectorAll('link[rel=alternate][hreflang]')].map((l) => ({ hreflang: l.getAttribute('hreflang')!, href: l.getAttribute('href')! })),
       ogImage: attr('meta[property="og:image"]', 'content'),
+      ogImageAlt: attr('meta[property="og:image:alt"]', 'content'),
+      twitterImage: attr('meta[name="twitter:image"]', 'content'),
+      ogLocaleAlternates: [...document.querySelectorAll('meta[property="og:locale:alternate"]')].map((m) => m.getAttribute('content')!),
       jsonLd: [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => JSON.parse(s.textContent!)),
       links: [...document.querySelectorAll('a[href]')].map((a) => a.getAttribute('href')!),
       // Everything the page loads by itself, as opposed to links people may follow.
@@ -80,6 +86,8 @@ test.describe('static HTML, read without JavaScript', () => {
       expect(h.canonical, path).toBe(SITE + path);
       expect(h.lang, path).toBe(path.startsWith('/fr') ? 'fr' : 'en');
       expect(h.ogImage, path).toBe(`${SITE}/og-${path.startsWith('/fr') ? 'fr' : 'en'}.png`);
+      expect(h.twitterImage, path).toBe(h.ogImage);
+      expect(h.ogImageAlt, path).toContain(path.startsWith('/fr') ? 'Un CV clair' : 'A clear CV');
       expect(h.robots, path).toBe(NOINDEX.includes(path) ? 'noindex' : null);
       titles.add(h.title);
       descriptions.add(h.description);
@@ -118,6 +126,9 @@ test.describe('static HTML, read without JavaScript', () => {
     for (const path of PAGES) {
       const h = await read(browser, path);
       sets[path] = h.alternates.map((a) => `${a.hreflang} ${a.href}`).sort();
+      // Social previews name the other language only where a translation exists.
+      const other = path.startsWith('/fr') ? 'en_US' : 'fr_FR';
+      expect(h.ogLocaleAlternates, path).toEqual(h.alternates.length ? [other] : []);
       await h.page.context().close();
     }
     const home = [`en ${SITE}/en`, `fr ${SITE}/fr`, `x-default ${SITE}/`];
@@ -142,7 +153,10 @@ test.describe('static HTML, read without JavaScript', () => {
         url: SITE + path,
         isAccessibleForFree: true,
         offers: { '@type': 'Offer', price: '0' },
+        sameAs: 'https://github.com/Mosugar/cv-builder',
       });
+      // Only properties schema.org defines for apps: codeRepository belongs to source code.
+      expect(h.jsonLd[0]).not.toHaveProperty('codeRepository');
       // No property such as aggregateRating, review or reviewCount, at any depth.
       const keys = JSON.stringify(h.jsonLd).match(/"[A-Za-z@]+":/g) ?? [];
       expect(keys.filter((k) => /^"(aggregateRating|rating\w*|review\w*)":$/i.test(k))).toEqual([]);

@@ -180,6 +180,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
   const fileInput = useRef<HTMLInputElement>(null);
   const stepChanged = useRef(false);
   const [focusRequest, setFocusRequest] = useState<FocusRequest | null>(null);
+  const [refocus, setRefocus] = useState(0);
   const leftovers = useMemo(() => exampleLeftovers(cv), [cv]);
   const toastId = useRef(0);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -255,7 +256,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
     document.getElementById('step-title')?.focus({ preventScroll: true });
     document.getElementById('main')?.scrollTo({ top: 0 });
     window.scrollTo({ top: 0 });
-  }, [step, focusRequest]);
+  }, [step, focusRequest, refocus]);
 
   // The step lives in the address (/en/editor#education), so reload and the Back button work.
   useEffect(() => {
@@ -273,6 +274,11 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
     setView('edit');
     if (s !== stepFromHash()) window.location.hash = `#${s}`;
     setStep(s);
+  };
+  // From the preview to the Design step, for its colour controls. That step may be open already, so ask for the focus as well.
+  const openDesign = () => {
+    goTo('design');
+    setRefocus((n) => n + 1);
   };
   const goToField = (f: ExampleField) => goTo(f.step, { section: f.section, entryId: f.entryId, field: f.field });
   const index = STEPS.indexOf(step);
@@ -750,7 +756,12 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
             </span>
           </div>
           <div className="px-4 pb-32 pt-6 sm:px-8 lg:pb-10">
-            <p className="mb-3 text-center text-xs text-muted max-lg:hidden">{t.editor.previewClickHint}</p>
+            <p className="mb-3 text-center text-xs text-muted max-lg:hidden">
+              {t.editor.previewClickHint}{' '}
+              <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={openDesign}>
+                {t.editor.previewClickHintDesign}
+              </button>
+            </p>
             <Preview blob={pdf.blob} status={pdf.status} empty={!hasContent(cv)} targets={pickTargets} onPick={onPick} />
           </div>
         </aside>
@@ -789,7 +800,7 @@ function CvEditor({ theme, setTheme, id, library }: { theme: ThemePref; setTheme
           onClose={closePick}
           onOpenDesign={() => {
             setColorPick(null);
-            goTo('design');
+            openDesign();
           }}
         />
       ) : null}
