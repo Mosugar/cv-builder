@@ -12,6 +12,7 @@ import {
   pdfText,
   pdfTextColor,
   skipWelcome,
+  tabKey,
 } from './helpers';
 
 /** The saved data of the CV that is open, straight from localStorage. */
@@ -157,21 +158,22 @@ test('projects, custom sections, order and hidden sections in the PDF', async ({
 });
 
 test.describe('design', () => {
-  test('the colour controls are reached from the preview with the keyboard only', async ({ page }) => {
+  test('the colour controls are reached from the preview with the keyboard only', async ({ page, browserName }) => {
+    const tab = tabKey(browserName);
     await openEmptyEditor(page);
     const preview = page.getByRole('complementary', { name: 'Preview' });
     const toDesign = preview.getByRole('button', { name: 'All colours are in the Design step' });
     const heading = page.getByRole('heading', { name: 'Design', level: 2 });
 
     await page.getByTestId('paper').focus();
-    await page.keyboard.press('Tab');
+    await page.keyboard.press(tab);
     await expect(toDesign).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(heading).toBeFocused();
 
     // On to the first colour, the one of the name.
     const black = page.getByTestId('colors-name').getByRole('radio', { name: 'Black' });
-    for (let i = 0; i < 10 && !(await black.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+    for (let i = 0; i < 10 && !(await black.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press(tab);
     await expect(black).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await expect(page.getByTestId('colors-name').getByRole('radio', { name: 'Navy blue' })).toBeChecked();

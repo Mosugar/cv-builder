@@ -2,6 +2,7 @@ import { ImagePlus, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { Photo } from '../cv/types';
 import { useI18n } from '../i18n';
+import { stripJpegDataUrlMetadata } from './jpeg';
 
 const VIEW = 240;
 const OUTPUT = 400;
@@ -54,7 +55,8 @@ function draw(ctx: CanvasRenderingContext2D, src: Source, crop: Crop, size: numb
 
 /**
  * Re-encodes the crop as a small JPEG. Drawing to a canvas keeps only the pixels, so EXIF
- * data such as location and camera model is not carried over.
+ * data such as location and camera model is not carried over. Safari adds an EXIF block of
+ * its own to the new JPEG, so the metadata segments are removed from it as well.
  */
 function encodePhoto(src: Source, crop: Crop): string {
   const canvas = document.createElement('canvas');
@@ -63,7 +65,7 @@ function encodePhoto(src: Source, crop: Crop): string {
   draw(canvas.getContext('2d')!, src, crop, OUTPUT);
   let data = '';
   for (const quality of [0.85, 0.75, 0.65, 0.55]) {
-    data = canvas.toDataURL('image/jpeg', quality);
+    data = stripJpegDataUrlMetadata(canvas.toDataURL('image/jpeg', quality));
     if (data.length <= TARGET_BYTES) break;
   }
   return data;

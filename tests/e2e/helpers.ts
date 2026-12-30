@@ -53,12 +53,24 @@ export async function goToStep(page: Page, name: string) {
   await expect(page.getByRole('heading', { name, level: 2 })).toBeVisible();
 }
 
-/** The entry that was just added receives focus, so we scope to it. */
+/**
+ * The entry that was just added receives focus, so we scope to it, by its id: the focus can
+ * leave it later (in Safari, clicking a checkbox does not focus it).
+ */
 async function addEntry(page: Page, button: string): Promise<Locator> {
   await page.getByRole('button', { name: button, exact: true }).click();
-  const entry = page.locator('li[data-entry]:focus-within');
-  await expect(entry).toHaveCount(1);
-  return entry;
+  const focused = page.locator('li[data-entry]:focus-within');
+  await expect(focused).toHaveCount(1);
+  const id = await focused.getAttribute('data-entry');
+  return page.locator(`li[data-entry="${id}"]`);
+}
+
+/**
+ * The key that moves to the next control. Safari on macOS skips buttons and links with Tab
+ * unless "Press Tab to highlight each item" is on; Option+Tab reaches them, as it does for its users.
+ */
+export function tabKey(browserName: string) {
+  return browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab';
 }
 
 /** Adds a link of the given type ("LinkedIn", "GitHub", "Portfolio" or "Other link"). */

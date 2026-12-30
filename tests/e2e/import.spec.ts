@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { downloadPdf, fillCV, openEmptyEditor, type FakeCV } from './helpers';
+import { downloadPdf, fillCV, openEmptyEditor, tabKey, type FakeCV } from './helpers';
 
 const FIX = 'tests/fixtures/import';
 // Browser storage saved by the live site (version 1.0): these CVs must come out untouched.
@@ -179,7 +179,8 @@ test('a scanned CV: 0 words, explained, and starting from scratch opens the welc
   await expect(page.getByRole('heading', { name: 'Contact', level: 2 })).toBeVisible();
 });
 
-test('on a phone, by keyboard only: the French check page, a Word file, a moved text, then the editor', async ({ page }) => {
+test('on a phone, by keyboard only: the French check page, a Word file, a moved text, then the editor', async ({ page, browserName }) => {
+  const tab = tabKey(browserName);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./fr/tester-cv-ats');
   await page.evaluate(() => localStorage.clear());
@@ -190,7 +191,7 @@ test('on a phone, by keyboard only: the French check page, a Word file, a moved 
 
   // Tab to "Choose a file" and open the picker with Enter.
   const choose = page.getByRole('button', { name: 'Choisir un fichier' });
-  for (let i = 0; i < 12 && !(await choose.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 12 && !(await choose.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press(tab);
   await expect(choose).toBeFocused();
   const chooser = page.waitForEvent('filechooser');
   await page.keyboard.press('Enter');
@@ -199,7 +200,7 @@ test('on a phone, by keyboard only: the French check page, a Word file, a moved 
   await noSideScroll();
 
   const next = page.getByTestId('import-continue');
-  for (let i = 0; i < 6 && !(await next.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 6 && !(await next.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press(tab);
   await expect(next).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Vérifiez le tri' })).toBeFocused();
@@ -212,7 +213,7 @@ test('on a phone, by keyboard only: the French check page, a Word file, a moved 
   const select = page.getByLabel('Déplacer « Page 1 sur 1 » vers');
   await select.focus();
   await select.selectOption({ label: 'Profil' });
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(tab);
   await expect(page.getByRole('button', { name: 'Déplacer', exact: true })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByLabel('Profil')).toHaveValue(/Page 1 sur 1$/);
