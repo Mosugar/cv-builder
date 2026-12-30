@@ -12,11 +12,11 @@ const logo = `data:image/svg+xml;base64,${readFileSync(resolve('public/logo/word
 const COPY = {
   fr: {
     title: 'Un CV clair, lisible par les recruteurs comme par les logiciels.',
-    points: ['Gratuit', 'Sans compte', 'Sans filigrane', 'Compatible ATS'],
+    points: ['Gratuit', 'Sans compte obligatoire', 'Sans filigrane', 'Compatible ATS'],
   },
   en: {
     title: 'A clear CV that people and software can read.',
-    points: ['Free', 'No account', 'No watermark', 'ATS-friendly'],
+    points: ['Free', 'No account needed', 'No watermark', 'ATS-friendly'],
   },
 };
 

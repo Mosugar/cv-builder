@@ -690,7 +690,7 @@ export const fr: Messages = {
     description:
       'Créateur de CV gratuit et open source. Rédigez votre CV étape par étape et téléchargez un PDF sur une colonne, en vrai texte. Sans compte obligatoire : votre CV reste dans votre navigateur.',
     ogImageAlt:
-      'CV Builder : « Un CV clair, lisible par les recruteurs comme par les logiciels. » Gratuit, sans compte, sans filigrane, compatible ATS. À côté, un exemple de CV sur une colonne.',
+      'CV Builder : « Un CV clair, lisible par les recruteurs comme par les logiciels. » Gratuit, sans compte obligatoire, sans filigrane, compatible ATS. À côté, un exemple de CV sur une colonne.',
     editorTitle: 'Éditeur – CV Builder',
     editorDescription: 'Rédigez votre CV étape par étape et téléchargez-le en PDF. Sans compte, vos données restent dans votre navigateur.',
     noscript: 'L’éditeur a besoin de JavaScript. Activez-le pour rédiger votre CV ; sans compte, tout reste dans votre navigateur.',
