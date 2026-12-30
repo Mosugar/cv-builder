@@ -34,6 +34,40 @@ function storage(): Storage | null {
 
 const cvKey = (id: string) => CV_PREFIX + id;
 
+/**
+ * Fired after a CV or the list changes in this browser. The account code, loaded only for people
+ * who signed in, listens to it to save the change to their account.
+ */
+export const LOCAL_CHANGE = 'cv-builder:local-change';
+let quiet = 0;
+function changed() {
+  if (quiet) return;
+  try {
+    window.dispatchEvent(new Event(LOCAL_CHANGE));
+  } catch {
+    // no window (tests, server)
+  }
+}
+
+/** Runs writes that come from the account itself, without announcing them as local changes. */
+export function quietly<T>(fn: () => T): T {
+  quiet += 1;
+  try {
+    return fn();
+  } finally {
+    quiet -= 1;
+  }
+}
+
+let flushHook: () => void = () => {};
+/** The editor registers how to save the change it is still holding, so it can be saved first. */
+export function setFlushHook(fn: () => void) {
+  flushHook = fn;
+}
+export function flushPending() {
+  flushHook();
+}
+
 /** Keeps data that cannot be read aside instead of losing it. */
 function backup(ls: Storage, raw: string, id: string) {
   try {
@@ -109,7 +143,9 @@ export function loadLibrary(): Library {
 
 export function saveLibrary(library: Library): boolean {
   const ls = storage();
-  return ls ? writeIndex(ls, library) : false;
+  const ok = ls ? writeIndex(ls, library) : false;
+  if (ok) changed();
+  return ok;
 }
 
 /** Reads one CV. Unreadable data is kept aside under a backup key instead of being lost. */
@@ -147,6 +183,7 @@ export function saveCV(id: string, cv: CV): boolean {
   if (meta) meta.updatedAt = Date.now();
   else library.cvs.push({ id, name: '', updatedAt: Date.now(), welcomed: true });
   writeIndex(ls, library);
+  changed();
   return true;
 }
 
@@ -158,6 +195,7 @@ export function readRawCV(id: string): string | null {
 export function writeRawCV(id: string, raw: string): boolean {
   try {
     storage()?.setItem(cvKey(id), raw);
+    changed();
     return true;
   } catch {
     return false;

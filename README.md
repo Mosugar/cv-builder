@@ -13,7 +13,7 @@
 
 [![CI](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml/badge.svg)](https://github.com/Mosugar/cv-builder/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-No account, no payment, no watermark. There is no server: your CVs stay in your browser.
+No account needed, no payment, no watermark. Without an account, your CVs stay in your browser and nothing is sent anywhere. An optional account (Google sign-in) saves the CVs you choose, to find them on another device.
 
 ![The editor on the Experience step, next to the live preview of the real PDF. The CV belongs to Jordan Ellis, a fictional person.](docs/screenshots/editor.png)
 
@@ -52,7 +52,8 @@ All of these are live on the site today.
 **Around the editor**
 
 - **Guides**, each with a fictional example CV that opens in the editor: [CV compatible ATS](https://cv-ats-gratuit.vercel.app/fr/cv-ats) and its [English version](https://cv-ats-gratuit.vercel.app/en/ats-friendly-resume), [CV pour une alternance](https://cv-ats-gratuit.vercel.app/fr/cv-alternance) and [CV étudiant sans expérience](https://cv-ats-gratuit.vercel.app/fr/cv-etudiant-sans-experience).
-- **Your data, your control**: JSON export and import, and “Clear my data”.
+- **Your data, your control**: JSON export and import, and “Clear my data” (this device only).
+- **Optional account**: “Save to my account” in “My CVs” signs in with Google to find the CVs you choose on another device. Nothing is sent before you choose, and a CV changed on two devices is never overwritten. Job ads and preferences are never sent. Without an account, none of this code is loaded.
 - **Accessible**: real labels, visible focus, full keyboard use, works on a phone with an Edit / Preview switch, light and dark interface, respects reduced motion.
 
 ## What “ATS-friendly” means here
@@ -65,10 +66,21 @@ The tests check it: they download PDFs, read them back with `pdftotext`, pdf.js 
 
 ## Privacy
 
-- No backend, no analytics, no cookies, no tracking.
-- Your CVs are stored only in your browser’s `localStorage`. The PDF and the Word file are made on your device, and an imported CV is read in your browser, never uploaded.
-- Fonts, icons and place names are bundled with the app. The page makes no request to any other domain; an end-to-end test enforces this.
-- The site moved from `cv-builder-six-nu.vercel.app`. Browser storage belongs to one address, so visitors with CVs saved at the old one are shown how to export them there and import them here.
+The full text is on the privacy page ([`/en/privacy`](https://cv-ats-gratuit.vercel.app/en/privacy), [`/fr/confidentialite`](https://cv-ats-gratuit.vercel.app/fr/confidentialite)).
+
+- There is no analytics, no cookies and no tracking.
+- **Without an account**, there is no backend: your CVs are stored only in your browser’s `localStorage`: the list under `cv-builder:index` and each CV under `cv-builder:cv:<id>`. Interface preferences (language, theme) are stored under `cv-builder:prefs`. A job ad pasted in “Compare with a job ad” is stored with its CV under `cv-builder:job:<id>`, apart from the CV itself: it is never in the PDF, the Word file or the JSON export, and it is deleted with the CV, with “Delete the ad” or with “Clear my data”.
+- Fonts, icons, language names and place names are bundled with the app or come from your browser. Without an account, the page makes **no request to any other domain**, including while you search places or switch fonts; an end-to-end test enforces this. A Content Security Policy on every page allows scripts, styles, fonts and requests from the site itself only, plus the Supabase project for the account.
+- **With the optional account**, the CVs you choose are saved in Supabase (Paris, EU): the whole CV including the photo, its name and dates, in the `cvs` table. Row level security and explicit grants let each signed-in user read and change only their own rows; visitors who are not signed in have no right at all. Data is checked with the same schema as a JSON import before it is sent and when it comes back, and the database limits each account to 20 CVs of about 1 MB. Google gives the account its email address, name and profile picture. Job ads (`cv-builder:job:<id>`) and preferences are never sent. Deleting the account runs in a server function that checks the session and deletes the account with all its CVs, its sessions and its entries in the auth audit log. Accounts unused for 24 months are meant to be deleted by a monthly job (see [`supabase/README.md`](supabase/README.md)). There is no admin page that shows anyone’s CV.
+
+**Once the monthly deletion is scheduled**, and only then, add this sentence to the “How long” list of the privacy page ([`src/site/privacy.ts`](src/site/privacy.ts)), after “Your account stays until you delete it.”:
+
+- English: `An account not used for 24 months is deleted with all its CVs. No warning email is sent first, because the site sends no email.`
+- French: `Un compte inutilisé pendant 24 mois est supprimé avec tous ses CV. Aucun e-mail de rappel n’est envoyé avant, car le site n’envoie pas d’e-mails.`
+- The PDF and the Word file are generated on your device.
+- **Importing an old CV** happens on your device too: the PDF or Word file is read in your browser and is never uploaded. No outside service is involved: the text is sorted by plain rules in the app’s own code. An end-to-end test checks that no request leaves the site during an import.
+- The site moved from `cv-builder-six-nu.vercel.app` to `cv-ats-gratuit.vercel.app`. Browser storage belongs to one address, so visitors with CVs saved at the old one are shown how to export them there and import them here; everyone else is sent to the new address.
+- “Clear my data” erases the open CV from this device; a copy in the account stays there. If you use a shared computer, clear your data and sign out when you are done.
 
 ## Run it locally
 
@@ -91,6 +103,14 @@ npm test           # unit tests (Vitest)
 npm run test:e2e   # end-to-end and PDF tests (Playwright)
 ```
 
+The account is optional for development too. Without `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` (in `.env.local`, never committed), the app is built without it. Its tests use a local Supabase in Docker, never the real project:
+
+```bash
+npx supabase@3.8.0 start   # local database, auth and functions, with the migrations in supabase/
+npm run test:account       # the app against it, and the database rules with two users and a visitor
+npx supabase@3.8.0 stop
+```
+
 The end-to-end tests need Chromium for Playwright (`npx playwright install chromium`) and the poppler tools (`brew install poppler` on macOS, `sudo apt-get install poppler-utils` on Debian/Ubuntu).
 
 <details>
@@ -106,7 +126,7 @@ The end-to-end tests need Chromium for Playwright (`npx playwright install chrom
 
 ## Tech
 
-Vite, React, TypeScript (strict), Tailwind CSS, [@react-pdf/renderer](https://react-pdf.org) for the PDF, [docx](https://docx.js.org) for the Word file, [pdf.js](https://mozilla.github.io/pdf.js/) for the preview and for reading imported PDFs, Zod for import validation, Vitest and Playwright for tests, and [MuPDF](https://mupdf.com) as a second PDF parser in the tests. CI runs lint, build, unit and end-to-end tests on every push and pull request.
+Vite, React, TypeScript (strict), Tailwind CSS, [Supabase](https://supabase.com) for the optional account (loaded only when used), [@react-pdf/renderer](https://react-pdf.org) for the PDF, [docx](https://docx.js.org) for the Word file, [pdf.js](https://mozilla.github.io/pdf.js/) for the preview and for reading imported PDFs, Zod for import validation, Vitest and Playwright for tests, and [MuPDF](https://mupdf.com) as a second PDF parser in the tests. CI runs lint, build, unit and end-to-end tests on every push and pull request.
 
 ```
 src/
@@ -117,6 +137,7 @@ src/
   editor/       the guided editor, preview, shared entry list
   import/       reading PDF and Word files, sorting their text into fields, the import review
   match/        comparing a CV with a job ad, and its word list
+  account/      the optional account: sign-in, sync, the account page
   site/         routes, page metadata, guides and the static pages
   landing/      the landing page
   i18n/         English and French interface text
@@ -126,6 +147,10 @@ tests/
   unit/         Vitest
   e2e/          Playwright, including the pdftotext checks
   fixtures/     fictional CV files for the import, and CVs saved by the live version
+  account/      the account against a local Supabase (security rules and the app)
+supabase/
+  migrations/   the database tables, rights and limits
+  functions/    the server function that deletes an account
 ```
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -157,8 +182,9 @@ Some parts come from other projects and keep their own licences: the components 
 
 En ligne : [cv-ats-gratuit.vercel.app](https://cv-ats-gratuit.vercel.app), en français et en anglais.
 
-- **Gratuit** : sans compte, sans paiement, sans filigrane.
-- **Privé** : il n’y a pas de serveur. Vos CV restent dans votre navigateur, et la page n’envoie aucune requête vers un autre site. Un CV importé est lu dans votre navigateur, sans aucun envoi.
+- **Gratuit** : sans compte obligatoire, sans paiement, sans filigrane.
+- **Privé** : sans compte, vos CV restent dans votre navigateur, et la page n’envoie aucune requête vers un autre site. Un CV importé est lu dans votre navigateur, sans aucun envoi.
+- **Compte facultatif** : « Enregistrer dans mon compte » (connexion Google) retrouve sur un autre appareil les CV que vous choisissez. Rien n’est envoyé avant ce choix, et les offres d’emploi ne sont jamais envoyées. Détails : [`/fr/confidentialite`](https://cv-ats-gratuit.vercel.app/fr/confidentialite).
 - **Huit étapes guidées**, un aperçu du vrai PDF pendant la saisie, plusieurs CV, liens, projets, sections personnalisées, photo facultative, couleurs et huit polices avec tous les accents français.
 - **Téléchargement** en PDF en vrai texte sélectionnable, ou en fichier Word si un recruteur le demande.
 - **Relecture** avec des avertissements simples, sans « score ATS », et **comparaison avec une offre d’emploi** : ce que votre CV mentionne déjà et ce que l’offre demande sans que votre CV le mentionne.

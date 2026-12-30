@@ -4,7 +4,7 @@ import { Logo } from '../components/ui/Controls';
 import { AUTHORS, REPO_URL } from '../config';
 import type { Lang } from '../cv/types';
 import { I18nContext, MESSAGES } from '../i18n';
-import { editorPath, homePath } from './routes';
+import { editorPath, homePath, privacyPath } from './routes';
 
 export function Credits({ lang }: { lang: Lang }) {
   const l = MESSAGES[lang].landing;
@@ -50,6 +50,9 @@ export function Shell({ lang, other, children }: { lang: Lang; other: { href: st
           <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:px-6 md:flex-row md:items-center md:justify-between">
             <Logo />
             <Credits lang={lang} />
+            <a href={privacyPath(lang)} className="font-medium text-ink underline-offset-2 hover:underline">
+              {t.landing.privacyLink}
+            </a>
             <a href={REPO_URL} className="inline-flex items-center gap-1 font-medium text-ink underline-offset-2 hover:underline">
               {t.landing.footerSource}
               <ArrowUpRight className="size-4" aria-hidden />

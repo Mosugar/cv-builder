@@ -2,7 +2,7 @@
   "name": "cv-builder",
   "private": true,
   "version": "1.0.0",
-  "description": "Free, open source, ATS-friendly CV builder that runs entirely in your browser.",
+  "description": "Free, open source, ATS-friendly CV builder that runs in your browser, with an optional account.",
   "license": "MIT",
   "author": "Ali Yara (https://github.com/aliyara290) and Mohamed Sekkar (https://github.com/Mosugar)",
   "contributors": [
@@ -27,7 +27,8 @@
     "lint": "eslint .",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:account": "playwright test -c playwright.account.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^5.3.1",
@@ -42,6 +43,7 @@
     "@gsap/react": "^2.1.2",
     "@ibm/plex-sans": "^2.0.0",
     "@react-pdf/renderer": "^4.9.2",
+    "@supabase/supabase-js": "^2.121.0",
     "docx": "^9.16.2",
     "fflate": "^0.8.4",
     "gsap": "^3.15.1",

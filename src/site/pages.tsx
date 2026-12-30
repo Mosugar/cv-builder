@@ -1,10 +1,12 @@
 import { ArrowRight } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Logo } from '../components/ui/Controls';
 import type { Lang } from '../cv/types';
 import { I18nContext, MESSAGES } from '../i18n';
 import { CvSheet } from './CvSheet';
 import { exampleHref, guideById, visibleGuides, type Guide } from './guides';
-import { homePath } from './routes';
+import { PRIVACY } from './privacy';
+import { homePath, privacyPath } from './routes';
 import { Credits, Shell } from './Shell';
 
 export function GuidePage({ guide }: { guide: Guide }) {
@@ -96,6 +98,57 @@ export function GuidePage({ guide }: { guide: Guide }) {
   );
 }
 
+/** Web addresses and email addresses in a text, as links. A full stop after them is not part of them. */
+function withLinks(text: string): ReactNode[] {
+  return text.split(/(https:\/\/[^\s]*[^\s.,;:]|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/).map((part, i) => {
+    if (i % 2 === 0) return part;
+    const href = part.includes('@') && !part.startsWith('https://') ? `mailto:${part}` : part;
+    return (
+      <a key={i} href={href} className="font-medium text-accent-text underline underline-offset-2" {...(href.startsWith('https://') ? { rel: 'noopener noreferrer' } : {})}>
+        {part}
+      </a>
+    );
+  });
+}
+
+/** What is kept, where and for how long, with and without the optional account. */
+export function PrivacyPage({ lang }: { lang: Lang }) {
+  const p = PRIVACY[lang];
+  const t = MESSAGES[lang].site;
+  const other: Lang = lang === 'fr' ? 'en' : 'fr';
+  return (
+    <Shell lang={lang} other={{ href: privacyPath(other), label: t.translation, lang: other }}>
+      <main id="content" className="mx-auto max-w-3xl px-4 pt-6 sm:px-6 sm:pt-10">
+        <h1 className="font-display text-[clamp(2.4rem,6vw,3.75rem)] leading-[1.02]">{p.h1}</h1>
+        <p className="mt-3 text-sm text-muted">{p.updated}</p>
+        {p.intro.map((text) => (
+          <p key={text} className="mt-5 text-lg leading-relaxed text-muted">
+            {text}
+          </p>
+        ))}
+        {p.sections.map((s) => (
+          <section key={s.title} className="mt-12">
+            <h2 className="font-display text-3xl leading-tight">{s.title}</h2>
+            {s.blocks.map((b, i) =>
+              'p' in b ? (
+                <p key={i} className="mt-4 leading-relaxed">
+                  {withLinks(b.p)}
+                </p>
+              ) : (
+                <ul key={i} className="mt-4 list-disc space-y-2 pl-6 leading-relaxed marker:text-accent-text">
+                  {b.ul.map((item) => (
+                    <li key={item}>{withLinks(item)}</li>
+                  ))}
+                </ul>
+              ),
+            )}
+          </section>
+        ))}
+      </main>
+    </Shell>
+  );
+}
+
 /** "/": both languages side by side. A small script marks the one the browser prefers, without choosing it. */
 export function Chooser() {
   const card = (lang: Lang, name: string, suggested: string) => {
@@ -132,8 +185,8 @@ export function Chooser() {
             <span>Free CV builder</span>
           </h1>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted">
-            <span lang="fr">Sans compte, sans filigrane, tout reste dans votre navigateur.</span>{' '}
-            <span>No account, no watermark, everything stays in your browser.</span>
+            <span lang="fr">Sans compte obligatoire, sans filigrane : votre CV reste dans votre navigateur.</span>{' '}
+            <span>No account needed, no watermark: your CV stays in your browser.</span>
           </p>
           <div className="mt-10 grid gap-4 sm:grid-cols-2">
             {card('fr', 'Français', 'Suggéré pour votre navigateur')}

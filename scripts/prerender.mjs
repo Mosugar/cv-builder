@@ -1,12 +1,13 @@
 // Writes every page as static HTML after `vite build`, using the server entry built from
 // src/ssr.tsx: real content readable without JavaScript, plus sitemap.xml and robots.txt.
 // Run by `npm run build`.
+import { createHash } from 'node:crypto';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const dist = 'dist';
-const { buildPages, sitemapPaths, SITE_URL, OLD_HOSTS } = await import(pathToFileURL(join('dist-ssr', 'ssr.js')).href);
+const dist = process.env.DIST_DIR || 'dist';
+const { buildPages, sitemapPaths, contentSecurityPolicy, SITE_URL, OLD_HOSTS } = await import(pathToFileURL(join('dist-ssr', 'ssr.js')).href);
 const template = readFileSync(join(dist, 'index.html'), 'utf8');
 
 // The two interface fonts, fetched with the HTML so text does not reflow when they arrive.
@@ -52,6 +53,11 @@ for (const page of buildPages()) {
     html = html.replace(/\s*<script type="module"[^>]*><\/script>/g, '').replace(/\s*<link rel="modulepreload"[^>]*>/g, '');
   }
   if (page.file === 'index.html') html = html.replace('</body>', `  ${chooser}\n  </body>`);
+  // Every inline script of the page, allowed by its hash and nothing else (JSON-LD is data, not run).
+  const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*application\/ld\+json)[^>]*>([\s\S]*?)<\/script>/g)].map(
+    (m) => `sha256-${createHash('sha256').update(m[1]).digest('base64')}`,
+  );
+  html = html.replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(hashes)}" />`);
   const out = join(dist, page.file);
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, html);

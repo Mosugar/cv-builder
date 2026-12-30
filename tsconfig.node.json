@@ -12,5 +12,5 @@
     "allowImportingTsExtensions": true,
     "isolatedModules": true
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "tests/e2e", "scripts"]
+  "include": ["vite.config.ts", "playwright.config.ts", "playwright.account.config.ts", "tests/e2e", "tests/account", "scripts"]
 }

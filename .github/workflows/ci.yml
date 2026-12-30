@@ -42,3 +42,31 @@ jobs:
             test-results/
             playwright-report/
           retention-days: 14
+
+  account:
+    # The optional account, against a local Supabase in Docker (never the real project).
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install
+        run: npm ci
+      - name: Start the local Supabase
+        run: npx --yes supabase@3.8.0 start
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Account tests
+        run: npm run test:account
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: account-test-results
+          path: |
+            test-results/
+            playwright-report-account/
+          retention-days: 14
